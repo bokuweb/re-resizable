@@ -3,7 +3,11 @@ import type { Locator, Page } from 'playwright';
 import React from 'react';
 import { spy } from 'sinon';
 import { Resizable } from '.';
-import { ResizableWithCanceledDrag, ResizableWithUpdateSize } from '../test/resize-fixtures';
+import {
+  FloatingResizable,
+  ResizableWithCanceledDrag,
+  ResizableWithUpdateSize,
+} from '../test/resize-fixtures';
 
 test.use({ viewport: { width: 500, height: 500 } });
 
@@ -1209,4 +1213,28 @@ test('updates the requested size without snapping while CSS size limits still ap
   await expect(resizable).toHaveCSS('height', '160px');
   const inlineSize = await resizable.evaluate(node => ({ width: node.style.width, height: node.style.height }));
   expect(inlineSize).toEqual({ width: '180px', height: '140px' });
+});
+
+test('keeps the opposite edge stationary during a left resize', async ({ mount, page }) => {
+  const resizable = await mount(<FloatingResizable />);
+  const start = await startDrag(page, resizable.locator('.left-handle'));
+  const initialRight = await resizable.evaluate(element => element.getBoundingClientRect().right);
+
+  const frame = await resizable.evaluate(
+    (element, { x, y }) =>
+      new Promise<{ right: number; width: number; callbackWidth?: string }>(resolve => {
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new MouseEvent('mousemove', { clientX: x - 50, clientY: y }));
+          resolve({
+            right: element.getBoundingClientRect().right,
+            width: element.clientWidth,
+            callbackWidth: element.dataset.callbackWidth,
+          });
+        });
+      }),
+    start,
+  );
+  await page.mouse.up();
+
+  expect(frame).toEqual({ right: initialRight, width: 150, callbackWidth: '150' });
 });

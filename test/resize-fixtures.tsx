@@ -15,3 +15,20 @@ export function ResizableWithUpdateSize(props: ResizableProps) {
     </div>
   );
 }
+
+export function FloatingResizable() {
+  const initialLeft = 150;
+  const [left, setLeft] = React.useState(initialLeft);
+
+  return (
+    <Resizable
+      style={{ position: 'absolute', left, top: 50 }}
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ left: 'left-handle' }}
+      onResize={(_, __, element, delta) => {
+        element.dataset.callbackWidth = String(element.clientWidth);
+        setLeft(initialLeft - delta.width);
+      }}
+    />
+  );
+}
