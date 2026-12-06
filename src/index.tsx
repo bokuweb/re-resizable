@@ -350,7 +350,6 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   public static defaultProps = {
     as: 'div',
     onResizeStart: () => {},
-    onResize: () => {},
     onResizeStop: () => {},
     enable: {
       top: true,
@@ -864,15 +863,14 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     const changed = widthChanged || heightChanged || flexBaseChanged;
 
     if (changed) {
-      // For v18, update state sync
       flushSync(() => {
         this.setState(newState);
       });
-    }
 
-    if (this.props.onResize) {
-      if (changed) {
-        this.props.onResize(event, direction, this.resizable, delta);
+      const { onResize } = this.props;
+      const element = this.resizable;
+      if (onResize) {
+        flushSync(() => onResize(event, direction, element, delta));
       }
     }
   }
