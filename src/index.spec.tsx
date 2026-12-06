@@ -3,7 +3,11 @@ import type { Locator, Page } from 'playwright';
 import React from 'react';
 import { spy } from 'sinon';
 import { Resizable } from '.';
-import { ResizableWithCanceledDrag, ResizableWithUpdateSize } from '../test/resize-fixtures';
+import {
+  FloatingResizable,
+  ResizableWithCanceledDrag,
+  ResizableWithUpdateSize,
+} from '../test/resize-fixtures';
 
 test.use({ viewport: { width: 500, height: 500 } });
 
@@ -48,6 +52,35 @@ test('should allow vmax, vmin relative units', async ({ mount }) => {
   expect(position).toBe('relative');
 });
 
+test('resolves CSS calculations and variables in the default size', async ({ mount }) => {
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 'var(--panel-width)', height: 'calc(100vh - 40px)' }}
+      style={{ '--panel-width': '120px' } as React.CSSProperties}
+    />,
+  );
+
+  await expect(resizable).toHaveCSS('width', '120px');
+  await expect(resizable).toHaveCSS('height', '460px');
+});
+
+test('resolves font-relative units in a controlled size', async ({ mount, page }) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '16px';
+  });
+  const resizable = await mount(<Resizable size={{ width: '5em', height: '4rem' }} style={{ fontSize: 20 }} />);
+
+  await expect(resizable).toHaveCSS('width', '100px');
+  await expect(resizable).toHaveCSS('height', '64px');
+});
+
+test('treats unitless numeric strings as pixel sizes', async ({ mount }) => {
+  const resizable = await mount(<Resizable defaultSize={{ width: '120', height: '75.5' }} />);
+
+  await expect(resizable).toHaveCSS('width', '120px');
+  await expect(resizable).toHaveCSS('height', '75.5px');
+});
+
 test('should box width and height equal auto when size omitted', async ({ mount }) => {
   const resizable = await mount(<Resizable />);
   const divs = resizable.locator('div');
@@ -90,6 +123,22 @@ test('Should use a custom wrapper element', async ({ mount }) => {
 test('Should custom class name be applied to resizer', async ({ mount }) => {
   const resizable = await mount(<Resizable handleClasses={{ right: 'right-handle-class' }} />);
   expect(await resizable.evaluate(node => node.querySelector('.right-handle-class'))).toBeTruthy();
+});
+
+test('overrides supplied handle styles and retains unspecified defaults', async ({ mount }) => {
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ right: 'right-handle', left: 'left-handle' }}
+      handleStyles={{ right: { width: 18 } }}
+    />,
+  );
+
+  const right = resizable.locator('.right-handle');
+  await expect(right).toHaveCSS('width', '18px');
+  await expect(right).toHaveCSS('cursor', 'col-resize');
+  await expect(right).toHaveCSS('right', '-5px');
+  await expect(resizable.locator('.left-handle')).toHaveCSS('width', '10px');
 });
 
 test('Should create custom span that wraps resizable divs ', async ({ mount }) => {
@@ -992,6 +1041,56 @@ async function startDrag(page: Page, handle: Locator) {
   return { x, y };
 }
 
+test('keeps the handle aligned while resizing a percentage width in an absolute table cell', async ({ mount, page }) => {
+  const table = await mount(
+    <table style={{ width: 300, tableLayout: 'fixed' }}>
+      <tbody>
+        <tr>
+          <th style={{ position: 'relative', height: 100, padding: 20 }}>
+            <Resizable
+              className="absolute-panel"
+              size={{ width: '100%', height: '50%' }}
+              style={{ position: 'absolute', top: 0, left: 0 }}
+              handleClasses={{ right: 'right-handle' }}
+            />
+          </th>
+        </tr>
+      </tbody>
+    </table>,
+  );
+  const panel = table.locator('.absolute-panel');
+  const handle = panel.locator('.right-handle');
+  const initial = await panel.boundingBox();
+  if (!initial) throw new Error('Panel is not visible');
+
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 40, start.y);
+
+  await expect.poll(async () => (await panel.boundingBox())?.width).toBeCloseTo(initial.width + 40, 1);
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBeCloseTo(initial.height, 1);
+  await page.mouse.up();
+});
+
+test('resizes percentage height against a definite flex-column height', async ({ mount, page }) => {
+  const parent = await mount(
+    <div style={{ height: 300, width: 300, display: 'flex', flexDirection: 'column' }}>
+      <Resizable
+        className="percentage-panel"
+        defaultSize={{ width: 100, height: '30%' }}
+        handleClasses={{ bottom: 'bottom-handle' }}
+      />
+    </div>,
+  );
+  const panel = parent.locator('.percentage-panel');
+  await expect(panel).toHaveCSS('height', '90px');
+
+  const start = await startDrag(page, panel.locator('.bottom-handle'));
+  await page.mouse.move(start.x, start.y + 30);
+  await page.mouse.up();
+
+  await expect(panel).toHaveCSS('height', '120px');
+});
+
 test('cancels a drag when onResizeStart returns false', async ({ mount, page }) => {
   const onResize = spy();
   const onResizeStop = spy();
@@ -1115,3 +1214,174 @@ test('updates the rendered size through the instance API', async ({ mount }) => 
   await expect(resizable).toHaveCSS('width', '180px');
   await expect(resizable).toHaveCSS('height', '140px');
 });
+
+test('dispatches clicks to a custom handle and still supports dragging', async ({ mount, page }) => {
+  const onClick = spy();
+  const onDoubleClick = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleComponent={{
+        bottomRight: (
+          <button
+            aria-label="Custom resize handle"
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            style={{ width: '100%', height: '100%', padding: 0 }}
+          />
+        ),
+      }}
+    />,
+  );
+  const handle = resizable.getByRole('button', { name: 'Custom resize handle' });
+
+  await handle.click();
+  await expect.poll(() => onClick.callCount, { timeout: 1000 }).toBe(1);
+
+  await handle.dblclick();
+  await expect.poll(() => onDoubleClick.callCount, { timeout: 1000 }).toBe(1);
+  await expect.poll(() => onClick.callCount).toBe(3);
+  await expect(resizable).toHaveCSS('width', '100px');
+  await expect(resizable).toHaveCSS('height', '100px');
+
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 30, start.y + 40);
+  await page.mouse.up();
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '140px');
+  expect(onClick.callCount).toBe(3);
+});
+
+test('updates the requested size without snapping while CSS size limits still apply', async ({ mount }) => {
+  const fixture = await mount(
+    <ResizableWithUpdateSize grid={[100, 100]} snap={{ x: [200], y: [200] }} maxWidth={150} minHeight={160} />,
+  );
+  await fixture.getByRole('button', { name: 'Update size' }).click();
+
+  const resizable = fixture.locator('.resizable');
+  await expect(resizable).toHaveCSS('width', '150px');
+  await expect(resizable).toHaveCSS('height', '160px');
+  const inlineSize = await resizable.evaluate(node => ({ width: node.style.width, height: node.style.height }));
+  expect(inlineSize).toEqual({ width: '180px', height: '140px' });
+});
+
+test('keeps the opposite edge stationary during a left resize', async ({ mount, page }) => {
+  const resizable = await mount(<FloatingResizable />);
+  const start = await startDrag(page, resizable.locator('.left-handle'));
+  const initialRight = await resizable.evaluate(element => element.getBoundingClientRect().right);
+
+  const frame = await resizable.evaluate(
+    (element, { x, y }) =>
+      new Promise<{ right: number; width: number; callbackWidth?: string }>(resolve => {
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new MouseEvent('mousemove', { clientX: x - 50, clientY: y }));
+          resolve({
+            right: element.getBoundingClientRect().right,
+            width: element.clientWidth,
+            callbackWidth: element.dataset.callbackWidth,
+          });
+        });
+      }),
+    start,
+  );
+  await page.mouse.up();
+
+  expect(frame).toEqual({ right: initialRight, width: 150, callbackWidth: '150' });
+});
+
+test('honors an explicit flex shrink while keeping the default for other items', async ({ mount }) => {
+  const row = await mount(
+    <div style={{ display: 'flex', width: 200 }}>
+      <Resizable className="fixed-item" defaultSize={{ width: 150, height: 60 }} />
+      <Resizable className="shrinkable-item" defaultSize={{ width: 150, height: 60 }} style={{ flexShrink: 1 }} />
+    </div>,
+  );
+
+  await expect(row.locator('.fixed-item')).toHaveCSS('width', '150px');
+  await expect(row.locator('.shrinkable-item')).toHaveCSS('width', '50px');
+});
+
+test('updates the flex basis when a sidebar class changes before resizing', async ({ mount, page }) => {
+  await page.addStyleTag({ content: '.sidebar-closed { flex-basis: 0; } .sidebar-open { flex-basis: 120px; }' });
+  const row = await mount(
+    <div style={{ display: 'flex', width: 300 }}>
+      <Resizable className="sidebar-closed" defaultSize={{ height: 80 }} />
+    </div>,
+  );
+  await expect(row.locator('.sidebar-closed')).toHaveCSS('width', '0px');
+
+  await row.update(
+    <div style={{ display: 'flex', width: 300 }}>
+      <Resizable
+        className="sidebar-open"
+        defaultSize={{ height: 80 }}
+        handleClasses={{ right: 'sidebar-right-handle' }}
+      />
+    </div>,
+  );
+  const sidebar = row.locator('.sidebar-open');
+  await expect(sidebar).toHaveCSS('width', '120px');
+
+  const start = await startDrag(page, sidebar.locator('.sidebar-right-handle'));
+  await page.mouse.move(start.x + 30, start.y);
+  await page.mouse.up();
+  await expect(sidebar).toHaveCSS('width', '150px');
+});
+
+test('uses the rendered height to begin resizing an absolute element', async ({ mount, page }) => {
+  await page.addStyleTag({ content: '.absolute-panel { max-height: 50%; }' });
+  const container = await mount(
+    <div style={{ position: 'relative', width: 300, height: 400 }}>
+      <div style={{ height: 100 }}>
+        <Resizable
+          className="absolute-panel"
+          defaultSize={{ width: 100, height: 120 }}
+          handleClasses={{ bottom: 'absolute-bottom-handle' }}
+          style={{ position: 'absolute', top: 0, left: 0 }}
+        />
+      </div>
+    </div>,
+  );
+  const panel = container.locator('.absolute-panel');
+  await expect(panel).toHaveCSS('height', '120px');
+
+  const start = await startDrag(page, panel.locator('.absolute-bottom-handle'));
+  await page.mouse.move(start.x, start.y + 30);
+  await page.mouse.up();
+
+  await expect(panel).toHaveCSS('height', '150px');
+});
+
+for (const scrollBehavior of ['auto', 'smooth'] as const) {
+  test(`keeps a scrolled flex parent in place with ${scrollBehavior} scrolling`, async ({ mount, page }) => {
+    const row = await mount(
+      <div style={{ display: 'flex', width: 280, overflow: 'auto', scrollBehavior }}>
+        <div style={{ flex: '0 0 300px' }} />
+        <Resizable
+          className="scrolled-panel"
+          defaultSize={{ width: 100, height: 80 }}
+          handleClasses={{ right: 'scrolled-right-handle' }}
+        />
+        <div style={{ flex: '0 0 300px' }} />
+      </div>,
+    );
+    await row.evaluate(node => {
+      node.scrollTo({ left: 250, behavior: 'instant' });
+    });
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
+
+    const panel = row.locator('.scrolled-panel');
+    const start = await startDrag(page, panel.locator('.scrolled-right-handle'));
+    await row.evaluate(node => {
+      window.addEventListener('mousemove', () => node.setAttribute('data-scroll-on-move', String(node.scrollLeft)), {
+        once: true,
+      });
+    });
+    await page.mouse.move(start.x + 20, start.y);
+    await expect(row).toHaveAttribute('data-scroll-on-move', '250');
+    await expect(panel).toHaveCSS('width', '120px');
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
+    await page.mouse.up();
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
+  });
+}

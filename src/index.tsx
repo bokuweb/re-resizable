@@ -115,6 +115,7 @@ export interface ResizableProps {
 
 interface State {
   isResizing: boolean;
+  hasMoved: boolean;
   direction: Direction;
   original: {
     x: number;
@@ -165,29 +166,9 @@ const findClosestSnap = (n: number, snapArray: number[], snapGap: number = 0): n
 };
 
 const getStringSize = (n: number | string): string => {
-  n = n.toString();
-  if (n === 'auto') {
-    return n;
-  }
-  if (n.endsWith('px')) {
-    return n;
-  }
-  if (n.endsWith('%')) {
-    return n;
-  }
-  if (n.endsWith('vh')) {
-    return n;
-  }
-  if (n.endsWith('vw')) {
-    return n;
-  }
-  if (n.endsWith('vmax')) {
-    return n;
-  }
-  if (n.endsWith('vmin')) {
-    return n;
-  }
-  return `${n}px`;
+  const size = n.toString();
+  const unitless = size.trim();
+  return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(unitless) ? `${unitless}px` : size;
 };
 
 const getPixelSize = (
@@ -318,24 +299,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   get size(): NumberSize {
-    let width = 0;
-    let height = 0;
-    if (this.resizable && this.window) {
-      const orgWidth = this.resizable.offsetWidth;
-      const orgHeight = this.resizable.offsetHeight;
-      // HACK: Set position `relative` to get parent size.
-      //       This is because when re-resizable set `absolute`, I can not get base width correctly.
-      const orgPosition = this.resizable.style.position;
-      if (orgPosition !== 'relative') {
-        this.resizable.style.position = 'relative';
-      }
-      // INFO: Use original width or height if set auto.
-      width = this.resizable.style.width !== 'auto' ? this.resizable.offsetWidth : orgWidth;
-      height = this.resizable.style.height !== 'auto' ? this.resizable.offsetHeight : orgHeight;
-      // Restore original position
-      this.resizable.style.position = orgPosition;
-    }
-    return { width, height };
+    return {
+      width: this.resizable?.offsetWidth ?? 0,
+      height: this.resizable?.offsetHeight ?? 0,
+    };
   }
 
   get sizeStyle(): { width: string; height: string } {
@@ -369,7 +336,6 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   public static defaultProps = {
     as: 'div',
     onResizeStart: () => {},
-    onResize: () => {},
     onResizeStop: () => {},
     enable: {
       top: true,
@@ -413,6 +379,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     super(props);
     this.state = {
       isResizing: false,
+      hasMoved: false,
       width: this.propsSize?.width ?? 'auto',
       height: this.propsSize?.height ?? 'auto',
       direction: 'right',
@@ -444,23 +411,29 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   getParentSize(): { width: number; height: number } {
-    if (!this.parentNode) {
+    const parent = this.parentNode;
+    if (!parent) {
       if (!this.window) {
         return { width: 0, height: 0 };
       }
       return { width: this.window.innerWidth, height: this.window.innerHeight };
     }
+    const { scrollLeft, scrollTop } = parent;
     const base = this.appendBase();
     if (!base) {
       return { width: 0, height: 0 };
     }
+    const position = this.resizable && this.window?.getComputedStyle(this.resizable).position;
+    if (position === 'absolute' || position === 'fixed') {
+      base.style.position = position;
+      const positionedSize = { width: base.offsetWidth, height: base.offsetHeight };
+      this.removeBase(base);
+      return positionedSize;
+    }
     // INFO: To calculate parent width with flex layout
-    let wrapChanged = false;
-    const wrap = this.parentNode.style.flexWrap;
+    const wrap = parent.style.flexWrap;
     if (wrap !== 'wrap') {
-      wrapChanged = true;
-      this.parentNode.style.flexWrap = 'wrap';
-      // HACK: Use relative to get parent padding size
+      parent.style.flexWrap = 'wrap';
     }
     base.style.position = 'relative';
     base.style.minWidth = '100%';
@@ -469,10 +442,13 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       width: base.offsetWidth,
       height: base.offsetHeight,
     };
-    if (wrapChanged) {
-      this.parentNode.style.flexWrap = wrap;
+    if (wrap !== 'wrap') {
+      parent.style.flexWrap = wrap;
     }
     this.removeBase(base);
+    if (parent.scrollLeft !== scrollLeft || parent.scrollTop !== scrollTop) {
+      parent.scrollTo({ left: scrollLeft, top: scrollTop, behavior: 'instant' });
+    }
     return size;
   }
 
@@ -503,11 +479,9 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     if (!this.resizable || !this.window) {
       return;
     }
-    const computedStyle = this.window.getComputedStyle(this.resizable);
     this.setState({
       width: this.state.width || this.size.width,
       height: this.state.height || this.size.height,
-      flexBasis: computedStyle.flexBasis !== 'auto' ? computedStyle.flexBasis : undefined,
     });
   }
 
@@ -695,7 +669,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   onResizeStart(event: React.MouseEvent<HTMLElement> | React.TouchEvent<HTMLElement>, direction: Direction) {
-    if (!this.resizable || !this.window) {
+    if (this.state.isResizing || !this.resizable || !this.window) {
       return;
     }
     let clientX = 0;
@@ -753,6 +727,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         height: this.size.height,
       },
       isResizing: true,
+      hasMoved: false,
       backgroundStyle: {
         ...this.state.backgroundStyle,
         cursor: this.window.getComputedStyle(event.target as HTMLElement).cursor || 'auto',
@@ -779,7 +754,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     let { maxWidth, maxHeight, minWidth, minHeight } = this.props;
     const clientX = isTouchEvent(event) ? event.touches[0].clientX : event.clientX;
     const clientY = isTouchEvent(event) ? event.touches[0].clientY : event.clientY;
-    const { direction, original, width, height } = this.state;
+    const { direction, original, width, height, hasMoved } = this.state;
+    if (!hasMoved && (clientX !== original.x || clientY !== original.y)) {
+      this.setState({ hasMoved: true });
+    }
     const parentSize = this.getParentSize();
     const max = calculateNewMax(
       parentSize,
@@ -878,15 +856,14 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     const changed = widthChanged || heightChanged || flexBaseChanged;
 
     if (changed) {
-      // For v18, update state sync
       flushSync(() => {
         this.setState(newState);
       });
-    }
 
-    if (this.props.onResize) {
-      if (changed) {
-        this.props.onResize(event, direction, this.resizable, delta);
+      const { onResize } = this.props;
+      const element = this.resizable;
+      if (onResize) {
+        flushSync(() => onResize(event, direction, element, delta));
       }
     }
   }
@@ -961,7 +938,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       minWidth: this.props.minWidth,
       minHeight: this.props.minHeight,
       boxSizing: 'border-box',
-      flexShrink: 0,
+      flexShrink: this.props.style?.flexShrink ?? 0,
     };
 
     if (this.state.flexBasis) {
@@ -983,7 +960,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
           }
         }}
       >
-        {this.state.isResizing && <div style={this.state.backgroundStyle} />}
+        {this.state.isResizing && this.state.hasMoved && <div style={this.state.backgroundStyle} />}
         {this.props.children}
         {this.renderResizer()}
       </Wrapper>

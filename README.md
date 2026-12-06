@@ -127,9 +127,10 @@ Use `size` if you need to control size state by yourself.
 
 The `className` property is used to set the custom `className` of a resizable component.
 
-#### `style?: { [key: string]: string };`
+#### `style?: React.CSSProperties;`
 
 The `style` property is used to set the custom `style` of a resizable component.
+A resizable item defaults to `flexShrink: 0`. Set `style={{ flexShrink: 1 }}` to allow it to shrink in a flex container.
 
 #### `minWidth?: number | string;`
 
@@ -209,10 +210,8 @@ For example: enable `boundsByDirection` when resizable component stick on right 
 
 #### `handleStyles?: HandleStyles;`
 
-The `handleStyles` property is used to override the style of one or more resize handles.
-Only the axis you specify will have its handle style replaced.
-If you specify a value for `right` it will completely replace the styles for the `right` resize handle,
-but other handle will still use the default styles.
+The `handleStyles` property overrides individual CSS properties on the specified handles.
+For example, `handleStyles={{ right: { width: 18 } }}` changes the right handle's width and keeps its default cursor and positioning. Other handles keep their defaults.
 
 #### `handleClasses?: HandleClassName;`
 
@@ -298,7 +297,7 @@ Calls when resizable component resize stop.
 
 Update component size.
 
-`grid`, `snap`, `max/minWidth`, `max/minHeight` props is ignored, when this method called.
+`updateSize` bypasses `grid` and `snap`. CSS size limits from `minWidth`, `minHeight`, `maxWidth`, and `maxHeight` still apply.
 
 - for example
 
