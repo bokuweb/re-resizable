@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { Resizable } from '../src';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
+
+export default { title: 'handle' };
 
 const SouthEastArrow = () => (
   <svg width="20px" height="20px" version="1.1" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -8,7 +11,7 @@ const SouthEastArrow = () => (
   </svg>
 );
 
-const CustomHandle = props => (
+const CustomHandle = (props: React.ComponentProps<'div'>) => (
   <div
     style={{
       background: '#fff',
@@ -28,19 +31,20 @@ const BottomRightHandle = () => (
   </CustomHandle>
 );
 
-export default { title: 'handle' };
-
-export const BottomRight = () => (
-  <Resizable
-    style={style}
-    defaultSize={{
-      width: 500,
-      height: 200,
-    }}
-    handleComponent={{
-      bottomRight: <BottomRightHandle />,
-    }}
-  >
-    bottomRight
-  </Resizable>
-);
+export const Bottomright: StoryObj = {
+  name: 'bottomRight',
+  render: () => (
+    <Resizable
+      style={style}
+      defaultSize={{
+        width: 500,
+        height: 200,
+      }}
+      handleComponent={{
+        bottomRight: <BottomRightHandle />,
+      }}
+    >
+      bottomRight
+    </Resizable>
+  ),
+};

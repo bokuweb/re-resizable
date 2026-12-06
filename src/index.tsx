@@ -151,6 +151,10 @@ const isMouseEvent = (event: MouseEvent | TouchEvent): event is MouseEvent => {
 };
 
 const findClosestSnap = (n: number, snapArray: number[], snapGap: number = 0): number => {
+  if (snapArray.length === 0) {
+    return n;
+  }
+
   const closestGapIndex = snapArray.reduce(
     (prev, curr, index) => (Math.abs(curr - n) < Math.abs(snapArray[prev] - n) ? index : prev),
     0,
@@ -711,6 +715,8 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         }
       }
     }
+
+    this.delta = { width: 0, height: 0 };
 
     // Fix #168
     if (this.props.size) {

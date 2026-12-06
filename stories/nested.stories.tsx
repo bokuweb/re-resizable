@@ -1,5 +1,8 @@
 import * as React from 'react';
 import { Resizable } from '../src';
+import { StoryObj } from '@storybook/react-vite';
+
+export default { title: 'nested' };
 
 const style = {
   display: 'flex',
@@ -10,14 +13,15 @@ const style = {
   padding: '10px',
 };
 
-export default { title: 'nested' };
-
-export const Default = () => (
-  <div style={{ width: '100%', height: '100%' }}>
-    <Resizable defaultSize={{ width: '80%', height: '80%' }} style={style}>
+export const Default: StoryObj = {
+  name: 'default',
+  render: () => (
+    <div style={{ width: '100%', height: '100%' }}>
       <Resizable defaultSize={{ width: '80%', height: '80%' }} style={style}>
-        Nested
+        <Resizable defaultSize={{ width: '80%', height: '80%' }} style={style}>
+          Nested
+        </Resizable>
       </Resizable>
-    </Resizable>
-  </div>
-);
+    </div>
+  ),
+};

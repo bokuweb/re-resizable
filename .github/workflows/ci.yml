@@ -35,6 +35,17 @@ jobs:
         run: pnpm exec tsc -p tsconfig.test.json --noEmit --skipLibCheck
       - name: Build the library
         run: pnpm build
+      - name: Build Storybook
+        run: pnpm build-storybook
+      - name: Check Storybook demo index
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { entries } = require('./storybook-static/index.json');
+          for (const id of ['basic--default', 'handle--bottomright']) {
+            assert.equal(entries[id]?.type, 'story', `Missing Storybook demo: ${id}`);
+          }
+          NODE
 
   test:
     runs-on: ubuntu-latest

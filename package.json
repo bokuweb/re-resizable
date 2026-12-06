@@ -46,7 +46,6 @@
     "@babel/preset-react": "7.29.17",
     "@babel/preset-typescript": "7.29.17",
     "@playwright/experimental-ct-react": "1.62.1",
-    "@storybook/react": "11.0.2",
     "@storybook/react-vite": "11.0.2",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",

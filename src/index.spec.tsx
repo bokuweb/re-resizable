@@ -1039,6 +1039,55 @@ test('reports the right-handle delta during and after a drag', async ({ mount, p
   await expect(resizable).toHaveCSS('height', '100px');
 });
 
+test('reports a zero stop delta when a click follows a drag', async ({ mount, page }) => {
+  const onResizeStop = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ right: 'right-handle' }}
+      onResizeStop={onResizeStop}
+    />,
+  );
+  const handle = resizable.locator('.right-handle');
+
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 50, start.y);
+  await page.mouse.up();
+  await expect(resizable).toHaveCSS('width', '150px');
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
+  expect(onResizeStop.firstCall.args[3]).toEqual({ width: 50, height: 0 });
+
+  await handle.click();
+  await expect.poll(() => onResizeStop.callCount).toBe(2);
+  expect(onResizeStop.secondCall.args[3]).toEqual({ width: 0, height: 0 });
+  await expect(resizable).toHaveCSS('width', '150px');
+});
+
+for (const { axis, snap, width, height } of [
+  { axis: 'x', snap: { x: [], y: [140] }, width: 150, height: 140 },
+  { axis: 'y', snap: { x: [170], y: [] }, width: 170, height: 160 },
+]) {
+  test(`ignores empty ${axis} snap targets while snapping the other axis`, async ({ mount, page }) => {
+    const onResizeStop = spy();
+    const resizable = await mount(
+      <Resizable
+        defaultSize={{ width: 100, height: 100 }}
+        handleClasses={{ bottomRight: 'corner-handle' }}
+        onResizeStop={onResizeStop}
+        snap={snap}
+      />,
+    );
+
+    const start = await startDrag(page, resizable.locator('.corner-handle'));
+    await page.mouse.move(start.x + 50, start.y + 60);
+    await page.mouse.up();
+    await expect.poll(() => onResizeStop.callCount).toBe(1);
+    expect(onResizeStop.firstCall.args[3]).toEqual({ width: width - 100, height: height - 100 });
+    await expect(resizable).toHaveCSS('width', `${width}px`);
+    await expect(resizable).toHaveCSS('height', `${height}px`);
+  });
+}
+
 test('only snaps to the grid when within snapGap', async ({ mount, page }) => {
   const resizable = await mount(
     <Resizable
