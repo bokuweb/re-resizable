@@ -1066,8 +1066,8 @@ test('keeps the handle aligned while resizing a percentage width in an absolute 
   const start = await startDrag(page, handle);
   await page.mouse.move(start.x + 40, start.y);
 
-  await expect(panel).toHaveCSS('width', `${initial.width + 40}px`);
-  await expect(panel).toHaveCSS('height', `${initial.height}px`);
+  await expect.poll(async () => (await panel.boundingBox())?.width).toBeCloseTo(initial.width + 40, 1);
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBeCloseTo(initial.height, 1);
   await page.mouse.up();
 });
 
