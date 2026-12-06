@@ -519,6 +519,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   };
 
   componentWillUnmount() {
+    this.clearDragClick();
     if (this.window) {
       this.unbindEvents();
     }
@@ -869,12 +870,20 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     }
   }
 
+  private clearDragClick = () => {
+    this.suppressDragClick = false;
+    this.window?.removeEventListener('mousedown', this.clearDragClick, true);
+  };
+
   onMouseUp(event: MouseEvent | TouchEvent) {
     const { isResizing, direction, hasMoved } = this.state;
     if (!isResizing || !this.resizable) {
       return;
     }
-    this.suppressDragClick = event.type === 'mouseup' && hasMoved;
+    if (event.type === 'mouseup' && hasMoved) {
+      this.suppressDragClick = true;
+      this.window?.addEventListener('mousedown', this.clearDragClick, true);
+    }
     if (this.props.onResizeStop) {
       this.props.onResizeStop(event, direction, this.resizable, this.delta);
     }
@@ -954,13 +963,9 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         style={style}
         className={this.props.className}
         {...extendsProps}
-        onMouseDownCapture={(event: React.MouseEvent<HTMLElement>) => {
-          this.suppressDragClick = false;
-          extendsProps.onMouseDownCapture?.(event);
-        }}
         onClickCapture={(event: React.MouseEvent<HTMLElement>) => {
           if (this.suppressDragClick && event.isTrusted && event.detail > 0) {
-            this.suppressDragClick = false;
+            this.clearDragClick();
             event.preventDefault();
             event.stopPropagation();
             return;
