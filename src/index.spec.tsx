@@ -370,14 +370,13 @@ test('should call onResizeStop when resize stop direction right', async ({ mount
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
       style={{ padding: '40px' }}
+      handleClasses={{ right: 'right-handle' }}
     />,
   );
-  const divs = resizable.locator('div');
-  const rightHandle = (await divs.all())[2];
-  await rightHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.move(200, 220);
+  const start = await startDrag(page, resizable.locator('.right-handle'));
+  await page.mouse.move(start.x + 200, start.y + 220);
   await page.mouse.up();
-  expect(onResizeStop.callCount).toBe(1);
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
   expect(onResize.getCall(0).args[0].isTrusted).toBeTruthy();
   expect(onResizeStop.getCall(0).args[1]).toBe('right');
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
