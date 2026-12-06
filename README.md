@@ -296,7 +296,7 @@ Calls when resizable component resize stop.
 
 Update component size.
 
-`grid`, `snap`, `max/minWidth`, `max/minHeight` props is ignored, when this method called.
+`updateSize` bypasses `grid` and `snap`. CSS size limits from `minWidth`, `minHeight`, `maxWidth`, and `maxHeight` still apply.
 
 - for example
 

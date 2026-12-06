@@ -1197,3 +1197,16 @@ test('dispatches clicks to a custom handle and still supports dragging', async (
   await expect(resizable).toHaveCSS('height', '140px');
   expect(onClick.callCount).toBe(3);
 });
+
+test('updates the requested size without snapping while CSS size limits still apply', async ({ mount }) => {
+  const fixture = await mount(
+    <ResizableWithUpdateSize grid={[100, 100]} snap={{ x: [200], y: [200] }} maxWidth={150} minHeight={160} />,
+  );
+  await fixture.getByRole('button', { name: 'Update size' }).click();
+
+  const resizable = fixture.locator('.resizable');
+  await expect(resizable).toHaveCSS('width', '150px');
+  await expect(resizable).toHaveCSS('height', '160px');
+  const inlineSize = await resizable.evaluate(node => ({ width: node.style.width, height: node.style.height }));
+  expect(inlineSize).toEqual({ width: '180px', height: '140px' });
+});
