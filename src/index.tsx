@@ -411,23 +411,22 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   getParentSize(): { width: number; height: number } {
-    if (!this.parentNode) {
+    const parent = this.parentNode;
+    if (!parent) {
       if (!this.window) {
         return { width: 0, height: 0 };
       }
       return { width: this.window.innerWidth, height: this.window.innerHeight };
     }
+    const { scrollLeft, scrollTop } = parent;
     const base = this.appendBase();
     if (!base) {
       return { width: 0, height: 0 };
     }
     // INFO: To calculate parent width with flex layout
-    let wrapChanged = false;
-    const wrap = this.parentNode.style.flexWrap;
+    const wrap = parent.style.flexWrap;
     if (wrap !== 'wrap') {
-      wrapChanged = true;
-      this.parentNode.style.flexWrap = 'wrap';
-      // HACK: Use relative to get parent padding size
+      parent.style.flexWrap = 'wrap';
     }
     base.style.position = 'relative';
     base.style.minWidth = '100%';
@@ -436,10 +435,16 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       width: base.offsetWidth,
       height: base.offsetHeight,
     };
-    if (wrapChanged) {
-      this.parentNode.style.flexWrap = wrap;
+    if (wrap !== 'wrap') {
+      parent.style.flexWrap = wrap;
     }
     this.removeBase(base);
+    if (parent.scrollLeft !== scrollLeft) {
+      parent.scrollLeft = scrollLeft;
+    }
+    if (parent.scrollTop !== scrollTop) {
+      parent.scrollTop = scrollTop;
+    }
     return size;
   }
 
