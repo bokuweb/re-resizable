@@ -1115,3 +1115,40 @@ test('updates the rendered size through the instance API', async ({ mount }) => 
   await expect(resizable).toHaveCSS('width', '180px');
   await expect(resizable).toHaveCSS('height', '140px');
 });
+
+test('dispatches clicks to a custom handle and still supports dragging', async ({ mount, page }) => {
+  const onClick = spy();
+  const onDoubleClick = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleComponent={{
+        bottomRight: (
+          <button
+            aria-label="Custom resize handle"
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            style={{ width: '100%', height: '100%', padding: 0 }}
+          />
+        ),
+      }}
+    />,
+  );
+  const handle = resizable.getByRole('button', { name: 'Custom resize handle' });
+
+  await handle.click();
+  await expect.poll(() => onClick.callCount, { timeout: 1000 }).toBe(1);
+
+  await handle.dblclick();
+  await expect.poll(() => onDoubleClick.callCount, { timeout: 1000 }).toBe(1);
+  await expect.poll(() => onClick.callCount).toBe(3);
+  await expect(resizable).toHaveCSS('width', '100px');
+  await expect(resizable).toHaveCSS('height', '100px');
+
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 30, start.y + 40);
+  await page.mouse.up();
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '140px');
+  expect(onClick.callCount).toBe(3);
+});
