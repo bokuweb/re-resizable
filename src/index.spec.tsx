@@ -92,6 +92,22 @@ test('Should custom class name be applied to resizer', async ({ mount }) => {
   expect(await resizable.evaluate(node => node.querySelector('.right-handle-class'))).toBeTruthy();
 });
 
+test('overrides supplied handle styles and retains unspecified defaults', async ({ mount }) => {
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ right: 'right-handle', left: 'left-handle' }}
+      handleStyles={{ right: { width: 18 } }}
+    />,
+  );
+
+  const right = resizable.locator('.right-handle');
+  await expect(right).toHaveCSS('width', '18px');
+  await expect(right).toHaveCSS('cursor', 'col-resize');
+  await expect(right).toHaveCSS('right', '-5px');
+  await expect(resizable.locator('.left-handle')).toHaveCSS('width', '10px');
+});
+
 test('Should create custom span that wraps resizable divs ', async ({ mount }) => {
   const resizable = await mount(<Resizable handleWrapperClass="wrapper-class" />);
 

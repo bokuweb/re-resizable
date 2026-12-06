@@ -209,10 +209,8 @@ For example: enable `boundsByDirection` when resizable component stick on right 
 
 #### `handleStyles?: HandleStyles;`
 
-The `handleStyles` property is used to override the style of one or more resize handles.
-Only the axis you specify will have its handle style replaced.
-If you specify a value for `right` it will completely replace the styles for the `right` resize handle,
-but other handle will still use the default styles.
+The `handleStyles` property overrides individual CSS properties on the specified handles.
+For example, `handleStyles={{ right: { width: 18 } }}` changes the right handle's width and keeps its default cursor and positioning. Other handles keep their defaults.
 
 #### `handleClasses?: HandleClassName;`
 
