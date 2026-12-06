@@ -423,6 +423,13 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     if (!base) {
       return { width: 0, height: 0 };
     }
+    const position = this.resizable && this.window?.getComputedStyle(this.resizable).position;
+    if (position === 'absolute' || position === 'fixed') {
+      base.style.position = position;
+      const positionedSize = { width: base.offsetWidth, height: base.offsetHeight };
+      this.removeBase(base);
+      return positionedSize;
+    }
     // INFO: To calculate parent width with flex layout
     const wrap = parent.style.flexWrap;
     if (wrap !== 'wrap') {
