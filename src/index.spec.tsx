@@ -533,17 +533,15 @@ test('should clamped by min width', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minWidth={50}
+      style={{ margin: 40 }}
+      handleClasses={{ right: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const handle = (await divs.all())[5];
-  if (!handle) throw new Error('Handle not found');
-  await handle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(-100, 0);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x - 120, start.y);
   await page.mouse.up();
   expect(onResize.getCall(0).args[0].isTrusted).toBe(true);
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
@@ -559,17 +557,15 @@ test('should allow 0 as minWidth', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minWidth={0}
+      style={{ margin: 40 }}
+      handleClasses={{ right: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const handle = (await divs.all())[5];
-  if (!handle) throw new Error('Handle not found');
-  await handle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(-100, 0);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x - 120, start.y);
   await page.mouse.up();
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
   expect(clientWidth).toBe(0);
@@ -608,16 +604,15 @@ test('should clamped by min height', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minHeight={50}
+      style={{ margin: 40 }}
+      handleClasses={{ bottom: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const bottomHandle = (await divs.all())[3];
-  await bottomHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(0, -100);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x, start.y - 120);
   await page.mouse.up();
   expect(onResize.getCall(0).args[0].isTrusted).toBe(true);
   const clientHeight = await resizable.evaluate(el => el.clientHeight);
@@ -633,17 +628,15 @@ test('should allow 0 as minHeight', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minHeight={0}
+      style={{ margin: 40 }}
+      handleClasses={{ bottom: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const bottomHandle = (await divs.all())[3];
-  if (!bottomHandle) throw new Error('Handle not found');
-  await bottomHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(0, -100);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x, start.y - 120);
   await page.mouse.up();
   const clientHeight = await resizable.evaluate(el => el.clientHeight);
   expect(clientHeight).toBe(0);
