@@ -166,29 +166,9 @@ const findClosestSnap = (n: number, snapArray: number[], snapGap: number = 0): n
 };
 
 const getStringSize = (n: number | string): string => {
-  n = n.toString();
-  if (n === 'auto') {
-    return n;
-  }
-  if (n.endsWith('px')) {
-    return n;
-  }
-  if (n.endsWith('%')) {
-    return n;
-  }
-  if (n.endsWith('vh')) {
-    return n;
-  }
-  if (n.endsWith('vw')) {
-    return n;
-  }
-  if (n.endsWith('vmax')) {
-    return n;
-  }
-  if (n.endsWith('vmin')) {
-    return n;
-  }
-  return `${n}px`;
+  const size = n.toString();
+  const unitless = size.trim();
+  return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(unitless) ? `${unitless}px` : size;
 };
 
 const getPixelSize = (
