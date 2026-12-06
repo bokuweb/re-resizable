@@ -4,6 +4,7 @@ import React from 'react';
 import { spy } from 'sinon';
 import { Resizable } from '.';
 import {
+  ControlledResizable,
   FloatingResizable,
   ResizableWithCanceledDrag,
   ResizableWithUpdateSize,
@@ -1153,6 +1154,95 @@ test('reports a zero stop delta when a click follows a drag', async ({ mount, pa
   await expect.poll(() => onResizeStop.callCount).toBe(2);
   expect(onResizeStop.secondCall.args[3]).toEqual({ width: 0, height: 0 });
   await expect(resizable).toHaveCSS('width', '150px');
+});
+
+test('keeps the committed controlled size when clicking the handle after a drag', async ({ mount, page }) => {
+  const container = await mount(<ControlledResizable />);
+  const resizable = container.locator('.panel');
+  const handle = resizable.locator('.right-handle');
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 40, start.y);
+  await page.mouse.up();
+  await expect(resizable).toHaveCSS('width', '140px');
+
+  await handle.click();
+  await handle.click();
+  await expect(resizable).toHaveCSS('width', '140px');
+  await expect(resizable).toHaveCSS('height', '80px');
+});
+
+test('allows a custom handle to expand a controlled panel on double-click', async ({ mount }) => {
+  const container = await mount(<ControlledResizable />);
+  const resizable = container.locator('.panel');
+  await expect(resizable).toHaveCSS('width', '100px');
+
+  await resizable.getByRole('button', { name: 'Expand panel' }).dblclick();
+  await expect(resizable).toHaveCSS('width', '240px');
+  await expect(resizable).toHaveCSS('height', '80px');
+});
+
+test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }) => {
+  const onClick = spy();
+  const onResizeStop = spy();
+  const parent = await mount(
+    <div onClick={onClick} style={{ width: 280, height: 200, padding: 20 }}>
+      <Resizable
+        className="panel"
+        defaultSize={{ width: 100, height: 80 }}
+        handleClasses={{ right: 'right-handle' }}
+        onResizeStop={onResizeStop}
+      />
+      <button type="button">Activate parent</button>
+    </div>,
+  );
+  const panel = parent.locator('.panel');
+  const start = await startDrag(page, panel.locator('.right-handle'));
+  await page.mouse.move(start.x + 40, start.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(panel).toHaveCSS('width', '140px');
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
+  expect(onClick.callCount).toBe(0);
+
+  await parent.getByRole('button', { name: 'Activate parent' }).click();
+  await expect.poll(() => onClick.callCount).toBe(1);
+});
+
+test('resizes from synthetic touch events and stops moving after touchend', async ({ mount }) => {
+  const onResizeStop = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 80 }}
+      handleClasses={{ bottomRight: 'corner-handle' }}
+      onResizeStop={onResizeStop}
+    />,
+  );
+  const handle = resizable.locator('.corner-handle');
+  const fireTouch = (type: 'touchstart' | 'touchmove' | 'touchend', clientX: number, clientY: number) =>
+    handle.evaluate(
+      (target, { type, clientX, clientY }) => {
+        const touch = { identifier: 1, target, clientX, clientY };
+        const event = new (window.TouchEvent ?? Event)(type, { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          touches: { value: type === 'touchend' ? [] : [touch] },
+          changedTouches: { value: [touch] },
+        });
+        target.dispatchEvent(event);
+      },
+      { type, clientX, clientY },
+    );
+
+  await fireTouch('touchstart', 100, 80);
+  await fireTouch('touchmove', 130, 100);
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '100px');
+
+  await fireTouch('touchend', 130, 100);
+  await expect.poll(() => onResizeStop.lastCall?.args[1]).toBe('bottomRight');
+  expect(onResizeStop.lastCall.args[3]).toEqual({ width: 30, height: 20 });
+  await fireTouch('touchmove', 160, 130);
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '100px');
+  expect(onResizeStop.callCount).toBe(1);
 });
 
 for (const { axis, snap, width, height } of [

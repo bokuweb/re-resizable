@@ -32,3 +32,30 @@ export function FloatingResizable() {
     />
   );
 }
+
+export function ControlledResizable() {
+  const [size, setSize] = React.useState({ width: 100, height: 80 });
+
+  return (
+    <div style={{ width: 240 }}>
+      <Resizable
+        className="panel"
+        size={size}
+        handleClasses={{ right: 'right-handle' }}
+        handleComponent={{
+          right: (
+            <button
+              type="button"
+              aria-label="Expand panel"
+              onDoubleClick={() => setSize(current => ({ ...current, width: 240 }))}
+              style={{ width: '100%', height: '100%', padding: 0 }}
+            />
+          ),
+        }}
+        onResizeStop={(_, __, ___, delta) => {
+          setSize(current => ({ width: current.width + delta.width, height: current.height + delta.height }));
+        }}
+      />
+    </div>
+  );
+}
