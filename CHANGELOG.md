@@ -21,6 +21,26 @@
 ### :house: Internal
 -->
 
+## [6.11.3 (2026-12-06)](https://github.com/bokuweb/re-resizable/compare/dcadcbe...v6.11.3)
+
+### :bug: Bug Fix
+
+- Report a zero resize delta when a handle is clicked after a drag, and ignore empty snap lists on either axis. ([#876](https://github.com/bokuweb/re-resizable/pull/876))
+- Preserve CSS size values such as `calc()`, CSS variables, `em`, and `rem`. Resolve percentage sizes for positioned elements against their containing block. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
+- Keep controlled floating panels aligned while resizing, preserve the scroll position of flex parents, and honor explicit `flexShrink`, and preserve class-based `flex-basis` before the first drag. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
+- Let custom handles receive clicks and double-clicks. Keep Firefox from reporting a click on the parent when a drag ends. ([#878](https://github.com/bokuweb/re-resizable/pull/878), [#879](https://github.com/bokuweb/re-resizable/pull/879))
+- Finish the active resize when the browser cancels a touch, so the next touch can start a new resize. ([#880](https://github.com/bokuweb/re-resizable/pull/880))
+- Keep resize handles inside paragraphs when using `as="span"`. ([#881](https://github.com/bokuweb/re-resizable/pull/881))
+
+### :house: Internal
+
+- Update development dependencies and restore the Storybook build. ([#875](https://github.com/bokuweb/re-resizable/pull/875), [#876](https://github.com/bokuweb/re-resizable/pull/876), [#877](https://github.com/bokuweb/re-resizable/pull/877))
+- Run component tests in Chromium, Firefox, and WebKit. ([#879](https://github.com/bokuweb/re-resizable/pull/879))
+
+### :memo: Documentation
+
+- Add a dark-mode README logo and clarify how `handleStyles` and `updateSize()` interact with existing CSS. ([#875](https://github.com/bokuweb/re-resizable/pull/875), [#878](https://github.com/bokuweb/re-resizable/pull/878))
+
 ## [6.11.2 (2025-02-23)](https://github.com/bokuweb/re-resizable/compare/6.11.2...6.10.4)
 
 ### :nail_care: Enhancement
