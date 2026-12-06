@@ -122,6 +122,49 @@ test('Should use a custom wrapper element', async ({ mount }) => {
   expect(await resizable.evaluate(node => node.tagName)).toBe('HEADER');
 });
 
+test('keeps inline handles inside a paragraph when parsed as HTML', async ({ mount, page }) => {
+  const panel = await mount(
+    <Resizable as="span" handleClasses={{ right: 'inline-handle' }}>
+      Content
+    </Resizable>,
+  );
+  const markup = await panel.evaluate(element => element.outerHTML);
+  await page.setContent(`<p>Before ${markup} after</p>`);
+
+  const paragraph = page.locator('p');
+  await expect(paragraph).toHaveCount(1);
+  await expect(paragraph).toHaveText('Before Content after');
+  await expect(paragraph.locator('.inline-handle')).toHaveCount(1);
+});
+
+test('resizes an inline span without inserting block descendants into its paragraph', async ({ mount, page }) => {
+  const paragraph = await mount(
+    <p style={{ width: 200 }}>
+      Before{' '}
+      <Resizable
+        as="span"
+        className="inline-panel"
+        defaultSize={{ width: '40%', height: 30 }}
+        handleClasses={{ right: 'inline-handle' }}
+      >
+        Content
+      </Resizable>{' '}
+      after
+    </p>,
+  );
+  const panel = paragraph.locator('.inline-panel');
+  await expect(panel).toHaveJSProperty('offsetWidth', 80);
+  await expect(panel).toHaveJSProperty('offsetHeight', 30);
+
+  const start = await startDrag(page, panel.locator('.inline-handle'));
+  await page.mouse.move(start.x + 40, start.y);
+  await expect(panel).toHaveJSProperty('offsetWidth', 120);
+  await expect(paragraph.locator('div')).toHaveCount(0);
+
+  await page.mouse.up();
+  await expect(panel).toHaveJSProperty('offsetWidth', 120);
+});
+
 test('Should custom class name be applied to resizer', async ({ mount }) => {
   const resizable = await mount(<Resizable handleClasses={{ right: 'right-handle-class' }} />);
   expect(await resizable.evaluate(node => node.querySelector('.right-handle-class'))).toBeTruthy();
