@@ -1352,28 +1352,36 @@ test('uses the rendered height to begin resizing an absolute element', async ({ 
   await expect(panel).toHaveCSS('height', '150px');
 });
 
-test('keeps a scrolled flex parent in place while resizing its child', async ({ mount, page }) => {
-  const row = await mount(
-    <div style={{ display: 'flex', width: 280, overflow: 'auto' }}>
-      <div style={{ flex: '0 0 300px' }} />
-      <Resizable
-        className="scrolled-panel"
-        defaultSize={{ width: 100, height: 80 }}
-        handleClasses={{ right: 'scrolled-right-handle' }}
-      />
-      <div style={{ flex: '0 0 300px' }} />
-    </div>,
-  );
-  await row.evaluate(node => {
-    node.scrollLeft = 250;
-  });
-  await expect(row).toHaveJSProperty('scrollLeft', 250);
+for (const scrollBehavior of ['auto', 'smooth'] as const) {
+  test(`keeps a scrolled flex parent in place with ${scrollBehavior} scrolling`, async ({ mount, page }) => {
+    const row = await mount(
+      <div style={{ display: 'flex', width: 280, overflow: 'auto', scrollBehavior }}>
+        <div style={{ flex: '0 0 300px' }} />
+        <Resizable
+          className="scrolled-panel"
+          defaultSize={{ width: 100, height: 80 }}
+          handleClasses={{ right: 'scrolled-right-handle' }}
+        />
+        <div style={{ flex: '0 0 300px' }} />
+      </div>,
+    );
+    await row.evaluate(node => {
+      node.scrollTo({ left: 250, behavior: 'instant' });
+    });
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
 
-  const panel = row.locator('.scrolled-panel');
-  const start = await startDrag(page, panel.locator('.scrolled-right-handle'));
-  await page.mouse.move(start.x + 20, start.y);
-  await expect(panel).toHaveCSS('width', '120px');
-  await expect(row).toHaveJSProperty('scrollLeft', 250);
-  await page.mouse.up();
-  await expect(row).toHaveJSProperty('scrollLeft', 250);
-});
+    const panel = row.locator('.scrolled-panel');
+    const start = await startDrag(page, panel.locator('.scrolled-right-handle'));
+    await row.evaluate(node => {
+      window.addEventListener('mousemove', () => node.setAttribute('data-scroll-on-move', String(node.scrollLeft)), {
+        once: true,
+      });
+    });
+    await page.mouse.move(start.x + 20, start.y);
+    await expect(row).toHaveAttribute('data-scroll-on-move', '250');
+    await expect(panel).toHaveCSS('width', '120px');
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
+    await page.mouse.up();
+    await expect(row).toHaveJSProperty('scrollLeft', 250);
+  });
+}
