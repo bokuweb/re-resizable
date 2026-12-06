@@ -411,6 +411,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     this.onMouseUp = this.onMouseUp.bind(this);
   }
 
+  private get resizeElementTag(): 'div' | 'span' {
+    return this.props.as === 'span' ? 'span' : 'div';
+  }
+
   getParentSize(): { width: number; height: number } {
     const parent = this.parentNode;
     if (!parent) {
@@ -496,7 +500,11 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     if (!parent) {
       return null;
     }
-    const element = this.window.document.createElement('div');
+    const tag = this.resizeElementTag;
+    const element = this.window.document.createElement(tag);
+    if (tag === 'span') {
+      element.style.display = 'inline-block';
+    }
     element.style.width = '100%';
     element.style.height = '100%';
     element.style.position = 'absolute';
@@ -908,11 +916,13 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     if (!enable) {
       return null;
     }
+    const HandleWrapper = this.resizeElementTag;
     const resizers = Object.keys(enable).map(dir => {
       if (enable[dir as Direction] !== false) {
         return (
           <Resizer
             key={dir}
+            as={HandleWrapper}
             direction={dir as Direction}
             onResizeStart={this.onResizeStart}
             replaceStyles={handleStyles && handleStyles[dir as Direction]}
@@ -924,11 +934,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       }
       return null;
     });
-    // #93 Wrap the resize box in span (will not break 100% width/height)
     return (
-      <div className={handleWrapperClass} style={handleWrapperStyle}>
+      <HandleWrapper className={handleWrapperClass} style={handleWrapperStyle}>
         {resizers}
-      </div>
+      </HandleWrapper>
     );
   }
 
@@ -941,8 +950,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       return acc;
     }, {} as { [key: string]: any });
 
+    const Overlay = this.resizeElementTag;
     const style: React.CSSProperties = {
       position: 'relative',
+      display: Overlay === 'span' ? 'inline-block' : undefined,
       userSelect: this.state.isResizing ? 'none' : 'auto',
       ...this.props.style,
       ...this.sizeStyle,
@@ -982,7 +993,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
           }
         }}
       >
-        {this.state.isResizing && this.state.hasMoved && <div style={this.state.backgroundStyle} />}
+        {this.state.isResizing && this.state.hasMoved && <Overlay style={this.state.backgroundStyle} />}
         {this.props.children}
         {this.renderResizer()}
       </Wrapper>

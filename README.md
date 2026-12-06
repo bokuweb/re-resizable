@@ -260,6 +260,7 @@ The `scale` property is used in the scenario where the resizable element is a de
 #### `as?: string | React.ComponentType`;
 
 By default the `Resizable` component will render a `div` as a wrapper. The `as` property is used to change the element used.
+For inline content, set `as="span"` and use inline HTML for children and custom handle content. The wrapper then uses `display: inline-block` by default.
 
 ### Basic
 

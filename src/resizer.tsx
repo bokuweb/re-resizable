@@ -71,11 +71,12 @@ const styles: { [key: string]: React.CSSProperties } = {
 export type Direction = 'top' | 'right' | 'bottom' | 'left' | 'topRight' | 'bottomRight' | 'bottomLeft' | 'topLeft';
 
 export type OnStartCallback = (
-  e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>,
+  e: React.MouseEvent<HTMLElement> | React.TouchEvent<HTMLElement>,
   dir: Direction,
 ) => void;
 
 export interface Props {
+  as?: 'div' | 'span';
   direction: Direction;
   className?: string;
   replaceStyles?: React.CSSProperties;
@@ -84,16 +85,16 @@ export interface Props {
 }
 
 export const Resizer = memo((props: Props) => {
-  const { onResizeStart, direction, children, replaceStyles, className } = props;
+  const { as: Handle = 'div', onResizeStart, direction, children, replaceStyles, className } = props;
   const onMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+    (e: React.MouseEvent<HTMLElement>) => {
       onResizeStart(e, direction);
     },
     [onResizeStart, direction],
   );
 
   const onTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
+    (e: React.TouchEvent<HTMLElement>) => {
       onResizeStart(e, direction);
     },
     [onResizeStart, direction],
@@ -109,8 +110,8 @@ export const Resizer = memo((props: Props) => {
   }, [replaceStyles, direction]);
 
   return (
-    <div className={className || undefined} style={style} onMouseDown={onMouseDown} onTouchStart={onTouchStart}>
+    <Handle className={className || undefined} style={style} onMouseDown={onMouseDown} onTouchStart={onTouchStart}>
       {children}
-    </div>
+    </Handle>
   );
 });
