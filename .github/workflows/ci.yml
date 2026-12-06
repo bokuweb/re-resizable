@@ -5,13 +5,13 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@master
-      - uses: actions/setup-node@master
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
-      - uses: pnpm/action-setup@v2
+          node-version: 22
+      - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 9.15.9
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
       - name: lint
@@ -20,30 +20,35 @@ jobs:
   tsc:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@master
-      - uses: actions/setup-node@master
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
-      - uses: pnpm/action-setup@v2
+          node-version: 22
+      - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 9.15.9
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
       - name: tsc
         run: pnpm tsc
+      - name: Type-check component tests
+        run: pnpm exec tsc -p tsconfig.test.json --noEmit --skipLibCheck
+      - name: Build the library
+        run: pnpm build
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@master
-      - uses: actions/setup-node@master
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
-      - uses: pnpm/action-setup@v2
+          node-version: 22
+      - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 9.15.9
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: test
-        run: npm exec playwright install && pnpm test
-          
+        run: pnpm test

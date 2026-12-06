@@ -1,4 +1,9 @@
-<p align="center"><img src ="https://github.com/bokuweb/re-resizable/blob/master/logo.png?raw=true" /></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./logo-dark.svg">
+    <img src="./logo.png" alt="re-resizable" width="283" height="161">
+  </picture>
+</p>
 
 <p align="center">📏 A resizable component for React.</p>
 
@@ -326,8 +331,12 @@ If you have a bug to report, please reproduce the bug in [CodeSandbox](https://c
 
 ## Test
 
-``` sh
-npm test
+Use Node.js 22 and pnpm 9.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm test
 ```
 
 ## Related

@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/experimental-ct-react';
+import type { Locator, Page } from 'playwright';
 import React from 'react';
 import { spy } from 'sinon';
 import { Resizable } from '.';
+import { ResizableWithCanceledDrag, ResizableWithUpdateSize } from '../test/resize-fixtures';
 
 test.use({ viewport: { width: 500, height: 500 } });
 
@@ -254,39 +256,6 @@ test('Should only bottomRight is resizable and call onResizeStart when mousedown
   expect(onResizeStart.getCall(0).args[1]).toBe('bottomRight');
 });
 
-// TODO: flacky
-// test('Should not begin resize when onResizeStart returns false', async ({ mount, page }) => {
-//   const onResizeStart = () => {
-//     return false;
-//   };
-//   const onResize = spy();
-//   const resizable = await mount(<Resizable onResizeStart={onResizeStart} onResize={onResize} />);
-//   const divs = resizable.locator('div');
-//   await (await divs.all())[1].dispatchEvent('mousedown');
-//   await page.mouse.down();
-//   await page.mouse.move(100, 200);
-//   await page.mouse.up();
-//   expect(onResize.callCount).toBe(0);
-// });
-
-// test('should call onResize with expected args when resize direction right', async ({ mount, page }) => {
-//   const onResize = spy();
-//   const resizable = await mount(
-//     <Resizable defaultSize={{ width: 100, height: 100 }} onResize={onResize} style={{ padding: '40px' }} />,
-//   );
-//   const divs = resizable.locator('div');
-//   const node = (await divs.all())[2];
-//   node.dispatchEvent('mousedown');
-//   await page.mouse.move(200, 220);
-//   await page.mouse.up();
-//   expect(onResize.callCount).toBe(1);
-//   expect(onResize.getCall(0).args[1]).toBe('right');
-//   expect(onResize.getCall(0).args[2].clientWidth).toBe(300);
-//   console.log(onResize.getCall(0).args[2])
-//   // t.deepEqual(onResize.getCall(0).args[2].clientHeight, 100);
-//   // t.deepEqual(onResize.getCall(0).args[3], { width: 200, height: 0 });
-// });
-
 test('should call onResize with expected args when resize direction bottom', async ({ mount, page }) => {
   const onResize = spy();
   const onResizeStart = spy();
@@ -425,18 +394,6 @@ test('should call onResizeStop when resize stop direction bottomRight', async ({
   expect(onResizeStop.getCall(0).args[3]).toEqual({ width: 200, height: 220 });
 });
 
-// test('should component size updated when updateSize method called', async ({ mount }) => {
-//   const ref = React.createRef<any>();
-//   await mount(<Resizable ref={ref} defaultSize={{ width: 100, height: 100 }} />);
-//   // Call updateSize on the component instance obtained via ref
-//   // @ts-ignore
-//   ref.current.updateSize({ width: 200, height: 300 });
-//   // @ts-ignore
-//   expect(ref.current.state.width).toBe(200);
-//   // @ts-ignore
-//   expect(ref.current.state.height).toBe(300);
-// });
-
 test('should snapped by grid value', async ({ mount, page }) => {
   const onResize = spy();
   const onResizeStart = spy();
@@ -493,42 +450,6 @@ test('should snapped by absolute snap value', async ({ mount, page }) => {
   expect(clientWidth).toBe(30);
   expect(onResize.firstCall.args[3]).toEqual({ width: -70, height: 0 });
 });
-
-// test('should only snap if the gap is small enough', async ({ mount, page }) => {
-//   const onResize = spy();
-//   const onResizeStart = spy();
-//   const onResizeStop = spy();
-//
-//   const resizable = await mount(
-//     <Resizable
-//       defaultSize={{ width: 40, height: 40 }}
-//       onResize={onResize}
-//       onResizeStart={onResizeStart}
-//       onResizeStop={onResizeStop}
-//       grid={[40, 40]}
-//       snapGap={10}
-//     />,
-//   );
-//   const divs = resizable.locator('div');
-//   const handle = (await divs.all())[6];
-//   await handle.dispatchEvent('mousedown', { button: 0, clientX: 40, clientY: 40 });
-//   await page.mouse.move(15, 15);
-//   {
-//     const clientHeight = await resizable.evaluate(el => el.clientHeight);
-//     const clientWidth = await resizable.evaluate(el => el.clientWidth);
-//     expect(onResize.firstCall.args[0].isTrusted).toBeTruthy();
-//     expect(clientHeight).toBe(15);
-//     expect(clientWidth).toBe(15);
-//     expect(onResize.firstCall.args[3]).toEqual({ width: 15, height: 15 });
-//   }
-//
-//   await page.mouse.move(35, 35);
-//   const clientHeight = await resizable.evaluate(el => el.clientHeight);
-//   const clientWidth = await resizable.evaluate(el => el.clientWidth);
-//   expect(clientHeight).toBe(80);
-//   expect(clientWidth).toBe(80);
-//   expect(onResize.getCall(1).args[3]).toEqual({ width: 40, height: 40 });
-// });
 
 test('should clamped by max width', async ({ mount, page }) => {
   const onResize = spy();
@@ -1058,4 +979,90 @@ test('should call onResizeStop with expected delta when resize stop direction ri
   const clientHeight = await resizable.evaluate(el => el.clientHeight);
   expect(clientHeight).toBe(150);
   expect(onResizeStop.getCall(0).args[3]).toEqual({ width: 200, height: 100 });
+});
+
+async function startDrag(page: Page, handle: Locator) {
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('Resize handle is not visible');
+
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  return { x, y };
+}
+
+test('cancels a drag when onResizeStart returns false', async ({ mount, page }) => {
+  const onResize = spy();
+  const onResizeStop = spy();
+  const resizable = await mount(
+    <ResizableWithCanceledDrag
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ right: 'right-handle' }}
+      onResize={onResize}
+      onResizeStop={onResizeStop}
+    />,
+  );
+
+  const start = await startDrag(page, resizable.locator('.right-handle'));
+  await page.mouse.move(start.x + 60, start.y);
+  await page.mouse.up();
+
+  await expect(resizable).toHaveCSS('width', '100px');
+  expect(onResize.callCount).toBe(0);
+  expect(onResizeStop.callCount).toBe(0);
+});
+
+test('reports the right-handle delta during and after a drag', async ({ mount, page }) => {
+  const onResize = spy();
+  const onResizeStop = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 100 }}
+      handleClasses={{ right: 'right-handle' }}
+      onResize={onResize}
+      onResizeStop={onResizeStop}
+    />,
+  );
+
+  const start = await startDrag(page, resizable.locator('.right-handle'));
+  await page.mouse.move(start.x + 60, start.y);
+  await expect(resizable).toHaveCSS('width', '160px');
+  await expect.poll(() => onResize.lastCall?.args[3]).toEqual({ width: 60, height: 0 });
+  expect(onResize.lastCall.args[1]).toBe('right');
+  expect(onResizeStop.callCount).toBe(0);
+
+  await page.mouse.up();
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
+  expect(onResizeStop.firstCall.args[1]).toBe('right');
+  expect(onResizeStop.firstCall.args[3]).toEqual({ width: 60, height: 0 });
+  await expect(resizable).toHaveCSS('height', '100px');
+});
+
+test('only snaps to the grid when within snapGap', async ({ mount, page }) => {
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 80, height: 100 }}
+      grid={[40, 1]}
+      snapGap={10}
+      handleClasses={{ right: 'right-handle' }}
+    />,
+  );
+
+  const start = await startDrag(page, resizable.locator('.right-handle'));
+  await page.mouse.move(start.x + 20, start.y);
+  await expect(resizable).toHaveCSS('width', '100px');
+
+  await page.mouse.move(start.x + 30, start.y);
+  await expect(resizable).toHaveCSS('width', '120px');
+  await page.mouse.up();
+});
+
+test('updates the rendered size through the instance API', async ({ mount }) => {
+  const fixture = await mount(<ResizableWithUpdateSize />);
+  await fixture.getByRole('button', { name: 'Update size' }).click();
+
+  const resizable = fixture.locator('.resizable');
+  await expect(resizable).toHaveCSS('width', '180px');
+  await expect(resizable).toHaveCSS('height', '140px');
 });
