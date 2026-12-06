@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
 import { style } from './style';
 
-storiesOf('basic', module).add('default', () => (
+export default { title: 'basic' };
+
+export const Default = () => (
   <Resizable
     style={style}
     defaultSize={{
@@ -13,4 +14,4 @@ storiesOf('basic', module).add('default', () => (
   >
     001
   </Resizable>
-));
+);

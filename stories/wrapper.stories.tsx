@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
 import { style } from './style';
 
-storiesOf('wrapper', module).add('default', () => (
+export default { title: 'wrapper' };
+
+export const Default = () => (
   <Resizable
     as="header"
     style={style}
@@ -15,4 +16,4 @@ storiesOf('wrapper', module).add('default', () => (
   >
     This is a "header" element
   </Resizable>
-));
+);

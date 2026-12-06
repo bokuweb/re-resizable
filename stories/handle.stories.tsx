@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
 import { style } from './style';
 
 const SouthEastArrow = () => (
@@ -29,7 +28,9 @@ const BottomRightHandle = () => (
   </CustomHandle>
 );
 
-storiesOf('handle', module).add('bottomRight', () => (
+export default { title: 'handle' };
+
+export const BottomRight = () => (
   <Resizable
     style={style}
     defaultSize={{
@@ -42,4 +43,4 @@ storiesOf('handle', module).add('bottomRight', () => (
   >
     bottomRight
   </Resizable>
-));
+);

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
 
 const style = {
   display: 'flex',
@@ -11,7 +10,9 @@ const style = {
   padding: '10px',
 };
 
-storiesOf('nested', module).add('default', () => (
+export default { title: 'nested' };
+
+export const Default = () => (
   <div style={{ width: '100%', height: '100%' }}>
     <Resizable defaultSize={{ width: '80%', height: '80%' }} style={style}>
       <Resizable defaultSize={{ width: '80%', height: '80%' }} style={style}>
@@ -19,4 +20,4 @@ storiesOf('nested', module).add('default', () => (
       </Resizable>
     </Resizable>
   </div>
-));
+);

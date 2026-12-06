@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
 import { style } from './style';
 
-storiesOf('ratio', module).add('double', () => (
+export default { title: 'ratio' };
+
+export const Double = () => (
   <Resizable
     style={style}
     resizeRatio={2}
@@ -14,4 +15,4 @@ storiesOf('ratio', module).add('double', () => (
   >
     001
   </Resizable>
-));
+);
