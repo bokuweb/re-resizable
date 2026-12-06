@@ -127,9 +127,10 @@ Use `size` if you need to control size state by yourself.
 
 The `className` property is used to set the custom `className` of a resizable component.
 
-#### `style?: { [key: string]: string };`
+#### `style?: React.CSSProperties;`
 
 The `style` property is used to set the custom `style` of a resizable component.
+A resizable item defaults to `flexShrink: 0`. Set `style={{ flexShrink: 1 }}` to allow it to shrink in a flex container.
 
 #### `minWidth?: number | string;`
 
