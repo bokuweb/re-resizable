@@ -470,11 +470,9 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     if (!this.resizable || !this.window) {
       return;
     }
-    const computedStyle = this.window.getComputedStyle(this.resizable);
     this.setState({
       width: this.state.width || this.size.width,
       height: this.state.height || this.size.height,
-      flexBasis: computedStyle.flexBasis !== 'auto' ? computedStyle.flexBasis : undefined,
     });
   }
 
@@ -931,7 +929,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       minWidth: this.props.minWidth,
       minHeight: this.props.minHeight,
       boxSizing: 'border-box',
-      flexShrink: 0,
+      flexShrink: this.props.style?.flexShrink ?? 0,
     };
 
     if (this.state.flexBasis) {
