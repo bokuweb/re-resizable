@@ -1,11 +1,16 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('size', module).add('percentage', () => <Size />);
+export default { title: 'size' };
 
-export default class Size extends React.Component {
+export const Percentage: StoryObj = {
+  name: 'percentage',
+  render: () => <Size />,
+};
+
+class Size extends React.Component {
   state = {
     width: '30%',
     height: '20%',

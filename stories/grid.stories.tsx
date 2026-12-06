@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
+
+export default { title: 'grid' };
 
 const cell: React.CSSProperties = {
   display: 'flex',
@@ -25,8 +27,9 @@ const verticalContainer: React.CSSProperties = {
   gap: '3px',
 };
 
-storiesOf('grid', module)
-  .add('default', () => (
+export const Default: StoryObj = {
+  name: 'default',
+  render: () => (
     <Resizable
       style={style}
       grid={[100, 100]}
@@ -37,13 +40,19 @@ storiesOf('grid', module)
     >
       001
     </Resizable>
-  ))
-  .add('grid gap', () => (
+  ),
+};
+
+export const GridGap: StoryObj = {
+  name: 'grid gap',
+  render: () => (
     <div style={container}>
       <div style={verticalContainer}>
         <div style={cell} />
         {Array.from({ length: 3 }, (_, idx) => (
-          <div style={cell}>h: 50px</div>
+          <div key={idx} style={cell}>
+            h: 50px
+          </div>
         ))}
       </div>
       <div style={verticalContainer}>
@@ -79,4 +88,5 @@ storiesOf('grid', module)
         </Resizable>
       </div>
     </div>
-  ));
+  ),
+};

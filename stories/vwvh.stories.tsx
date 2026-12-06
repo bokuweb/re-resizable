@@ -2,17 +2,25 @@
 
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('vw vh', module)
-  .add('vw', () => (
+export default { title: 'vw vh' };
+
+export const Vw: StoryObj = {
+  name: 'vw',
+  render: () => (
     <Resizable style={style} defaultSize={{ width: '50vw', height: '50vw' }}>
       001
     </Resizable>
-  ))
-  .add('vh', () => (
+  ),
+};
+
+export const Vh: StoryObj = {
+  name: 'vh',
+  render: () => (
     <Resizable style={style} defaultSize={{ width: '50vh', height: '50vh' }}>
       001
     </Resizable>
-  ));
+  ),
+};

@@ -1,15 +1,22 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('auto', module)
-  .add('default', () => (
+export default { title: 'auto' };
+
+export const Default: StoryObj = {
+  name: 'default',
+  render: () => (
     <Resizable style={style} onResize={e => console.log(e)}>
       001
     </Resizable>
-  ))
-  .add('height', () => (
+  ),
+};
+
+export const Height: StoryObj = {
+  name: 'height',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -19,8 +26,12 @@ storiesOf('auto', module)
     >
       001
     </Resizable>
-  ))
-  .add('width', () => (
+  ),
+};
+
+export const Width: StoryObj = {
+  name: 'width',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -30,4 +41,5 @@ storiesOf('auto', module)
     >
       001
     </Resizable>
-  ));
+  ),
+};
