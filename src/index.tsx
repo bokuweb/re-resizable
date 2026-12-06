@@ -672,7 +672,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   onResizeStart(event: React.MouseEvent<HTMLElement> | React.TouchEvent<HTMLElement>, direction: Direction) {
-    if (!this.resizable || !this.window) {
+    if (this.state.isResizing || !this.resizable || !this.window) {
       return;
     }
     let clientX = 0;
