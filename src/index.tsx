@@ -374,6 +374,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     width: 0,
     height: 0,
   };
+  private suppressDragClick = false;
 
   constructor(props: ResizableProps) {
     super(props);
@@ -869,10 +870,11 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   onMouseUp(event: MouseEvent | TouchEvent) {
-    const { isResizing, direction, original } = this.state;
+    const { isResizing, direction, hasMoved } = this.state;
     if (!isResizing || !this.resizable) {
       return;
     }
+    this.suppressDragClick = event.type === 'mouseup' && hasMoved;
     if (this.props.onResizeStop) {
       this.props.onResizeStop(event, direction, this.resizable, this.delta);
     }
@@ -952,6 +954,19 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         style={style}
         className={this.props.className}
         {...extendsProps}
+        onMouseDownCapture={(event: React.MouseEvent<HTMLElement>) => {
+          this.suppressDragClick = false;
+          extendsProps.onMouseDownCapture?.(event);
+        }}
+        onClickCapture={(event: React.MouseEvent<HTMLElement>) => {
+          if (this.suppressDragClick && event.isTrusted && event.detail > 0) {
+            this.suppressDragClick = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          extendsProps.onClickCapture?.(event);
+        }}
         // `ref` is after `extendsProps` to ensure this one wins over a version
         // passed in
         ref={(c: HTMLElement | null) => {

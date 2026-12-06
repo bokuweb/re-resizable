@@ -1191,8 +1191,9 @@ test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }
         defaultSize={{ width: 100, height: 80 }}
         handleClasses={{ right: 'right-handle' }}
         onResizeStop={onResizeStop}
-      />
-      <button type="button">Activate parent</button>
+      >
+        <button type="button">Activate parent</button>
+      </Resizable>
     </div>,
   );
   const panel = parent.locator('.panel');
@@ -1203,8 +1204,11 @@ test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }
   await expect.poll(() => onResizeStop.callCount).toBe(1);
   expect(onClick.callCount).toBe(0);
 
-  await parent.getByRole('button', { name: 'Activate parent' }).click();
+  const button = panel.getByRole('button', { name: 'Activate parent' });
+  await button.press('Enter');
   await expect.poll(() => onClick.callCount).toBe(1);
+  await button.click();
+  await expect.poll(() => onClick.callCount).toBe(2);
 });
 
 test('resizes from synthetic touch events and stops moving after touchend', async ({ mount }) => {
