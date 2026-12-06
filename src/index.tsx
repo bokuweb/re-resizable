@@ -299,24 +299,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
   }
 
   get size(): NumberSize {
-    let width = 0;
-    let height = 0;
-    if (this.resizable && this.window) {
-      const orgWidth = this.resizable.offsetWidth;
-      const orgHeight = this.resizable.offsetHeight;
-      // HACK: Set position `relative` to get parent size.
-      //       This is because when re-resizable set `absolute`, I can not get base width correctly.
-      const orgPosition = this.resizable.style.position;
-      if (orgPosition !== 'relative') {
-        this.resizable.style.position = 'relative';
-      }
-      // INFO: Use original width or height if set auto.
-      width = this.resizable.style.width !== 'auto' ? this.resizable.offsetWidth : orgWidth;
-      height = this.resizable.style.height !== 'auto' ? this.resizable.offsetHeight : orgHeight;
-      // Restore original position
-      this.resizable.style.position = orgPosition;
-    }
-    return { width, height };
+    return {
+      width: this.resizable?.offsetWidth ?? 0,
+      height: this.resizable?.offsetHeight ?? 0,
+    };
   }
 
   get sizeStyle(): { width: string; height: string } {
