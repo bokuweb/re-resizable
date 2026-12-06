@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('bounds', module)
-  .add('parent', () => (
+export default { title: 'bounds' };
+
+export const Parent: StoryObj = {
+  name: 'parent',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -15,8 +18,12 @@ storiesOf('bounds', module)
     >
       001
     </Resizable>
-  ))
-  .add('window', () => (
+  ),
+};
+
+export const Window: StoryObj = {
+  name: 'window',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -27,4 +34,5 @@ storiesOf('bounds', module)
     >
       001
     </Resizable>
-  ));
+  ),
+};

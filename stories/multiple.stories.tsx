@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('multiple', module)
-  .add('horizontal', () => (
+export default { title: 'multiple' };
+
+export const Horizontal: StoryObj = {
+  name: 'horizontal',
+  render: () => (
     <div
       style={{
         width: '100%',
@@ -25,8 +28,12 @@ storiesOf('multiple', module)
       </Resizable>
       <div style={{ ...style, width: '100%', minWidth: '1px' }}>002</div>
     </div>
-  ))
-  .add('vertical', () => (
+  ),
+};
+
+export const Vertical: StoryObj = {
+  name: 'vertical',
+  render: () => (
     <div
       style={{
         width: '300px',
@@ -49,4 +56,5 @@ storiesOf('multiple', module)
       </Resizable>
       <div style={{ ...style, width: '300px', height: '100%', minHeight: '1px' }}>002</div>
     </div>
-  ));
+  ),
+};

@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
+
+export default { title: 'extra' };
 
 const wrapper = {
   flex: 1,
@@ -42,8 +44,9 @@ const sidebar = {
 
 const aspectRatio = 16 / 9;
 
-storiesOf('extra', module)
-  .add('header', () => (
+export const Header: StoryObj = {
+  name: 'header',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -56,8 +59,12 @@ storiesOf('extra', module)
       <div style={header}>Header</div>
       <div style={content}>001</div>
     </Resizable>
-  ))
-  .add('sidebar', () => (
+  ),
+};
+
+export const Sidebar: StoryObj = {
+  name: 'sidebar',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -74,4 +81,5 @@ storiesOf('extra', module)
         <div style={content}>001</div>
       </div>
     </Resizable>
-  ));
+  ),
+};

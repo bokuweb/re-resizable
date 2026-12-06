@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('snapping', module)
-  .add('absolute', () => (
+export default { title: 'snapping' };
+
+export const Absolute: StoryObj = {
+  name: 'absolute',
+  render: () => (
     <Resizable
       style={style}
       snap={{ x: [100, 300, 450], y: [100, 300, 450] }}
@@ -16,8 +19,12 @@ storiesOf('snapping', module)
     >
       001
     </Resizable>
-  ))
-  .add('grid', () => (
+  ),
+};
+
+export const Grid: StoryObj = {
+  name: 'grid',
+  render: () => (
     <Resizable
       style={style}
       grid={[100, 100]}
@@ -29,4 +36,5 @@ storiesOf('snapping', module)
     >
       001
     </Resizable>
-  ));
+  ),
+};

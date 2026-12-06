@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Resizable } from '../src';
-import { storiesOf } from '@storybook/react';
+import { StoryObj } from '@storybook/react-vite';
 import { style } from './style';
 
-storiesOf('max', module)
-  .add('height', () => (
+export default { title: 'max' };
+
+export const Height: StoryObj = {
+  name: 'height',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -15,8 +18,12 @@ storiesOf('max', module)
     >
       001
     </Resizable>
-  ))
-  .add('width', () => (
+  ),
+};
+
+export const Width: StoryObj = {
+  name: 'width',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -27,8 +34,12 @@ storiesOf('max', module)
     >
       001
     </Resizable>
-  ))
-  .add('percentage', () => (
+  ),
+};
+
+export const Percentage: StoryObj = {
+  name: 'percentage',
+  render: () => (
     <Resizable
       style={style}
       defaultSize={{
@@ -40,4 +51,5 @@ storiesOf('max', module)
     >
       001
     </Resizable>
-  ));
+  ),
+};
