@@ -115,6 +115,7 @@ export interface ResizableProps {
 
 interface State {
   isResizing: boolean;
+  hasMoved: boolean;
   direction: Direction;
   original: {
     x: number;
@@ -413,6 +414,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     super(props);
     this.state = {
       isResizing: false,
+      hasMoved: false,
       width: this.propsSize?.width ?? 'auto',
       height: this.propsSize?.height ?? 'auto',
       direction: 'right',
@@ -753,6 +755,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         height: this.size.height,
       },
       isResizing: true,
+      hasMoved: false,
       backgroundStyle: {
         ...this.state.backgroundStyle,
         cursor: this.window.getComputedStyle(event.target as HTMLElement).cursor || 'auto',
@@ -779,7 +782,10 @@ export class Resizable extends PureComponent<ResizableProps, State> {
     let { maxWidth, maxHeight, minWidth, minHeight } = this.props;
     const clientX = isTouchEvent(event) ? event.touches[0].clientX : event.clientX;
     const clientY = isTouchEvent(event) ? event.touches[0].clientY : event.clientY;
-    const { direction, original, width, height } = this.state;
+    const { direction, original, width, height, hasMoved } = this.state;
+    if (!hasMoved && (clientX !== original.x || clientY !== original.y)) {
+      this.setState({ hasMoved: true });
+    }
     const parentSize = this.getParentSize();
     const max = calculateNewMax(
       parentSize,
@@ -983,7 +989,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
           }
         }}
       >
-        {this.state.isResizing && <div style={this.state.backgroundStyle} />}
+        {this.state.isResizing && this.state.hasMoved && <div style={this.state.backgroundStyle} />}
         {this.props.children}
         {this.renderResizer()}
       </Wrapper>
