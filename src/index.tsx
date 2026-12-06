@@ -446,11 +446,8 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       parent.style.flexWrap = wrap;
     }
     this.removeBase(base);
-    if (parent.scrollLeft !== scrollLeft) {
-      parent.scrollLeft = scrollLeft;
-    }
-    if (parent.scrollTop !== scrollTop) {
-      parent.scrollTop = scrollTop;
+    if (parent.scrollLeft !== scrollLeft || parent.scrollTop !== scrollTop) {
+      parent.scrollTo({ left: scrollLeft, top: scrollTop, behavior: 'instant' });
     }
     return size;
   }
