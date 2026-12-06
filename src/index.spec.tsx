@@ -1041,6 +1041,56 @@ async function startDrag(page: Page, handle: Locator) {
   return { x, y };
 }
 
+test('keeps the handle aligned while resizing a percentage width in an absolute table cell', async ({ mount, page }) => {
+  const table = await mount(
+    <table style={{ width: 300, tableLayout: 'fixed' }}>
+      <tbody>
+        <tr>
+          <th style={{ position: 'relative', height: 100, padding: 20 }}>
+            <Resizable
+              className="absolute-panel"
+              size={{ width: '100%', height: '50%' }}
+              style={{ position: 'absolute', top: 0, left: 0 }}
+              handleClasses={{ right: 'right-handle' }}
+            />
+          </th>
+        </tr>
+      </tbody>
+    </table>,
+  );
+  const panel = table.locator('.absolute-panel');
+  const handle = panel.locator('.right-handle');
+  const initial = await panel.boundingBox();
+  if (!initial) throw new Error('Panel is not visible');
+
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 40, start.y);
+
+  await expect(panel).toHaveCSS('width', `${initial.width + 40}px`);
+  await expect(panel).toHaveCSS('height', `${initial.height}px`);
+  await page.mouse.up();
+});
+
+test('resizes percentage height against a definite flex-column height', async ({ mount, page }) => {
+  const parent = await mount(
+    <div style={{ height: 300, width: 300, display: 'flex', flexDirection: 'column' }}>
+      <Resizable
+        className="percentage-panel"
+        defaultSize={{ width: 100, height: '30%' }}
+        handleClasses={{ bottom: 'bottom-handle' }}
+      />
+    </div>,
+  );
+  const panel = parent.locator('.percentage-panel');
+  await expect(panel).toHaveCSS('height', '90px');
+
+  const start = await startDrag(page, panel.locator('.bottom-handle'));
+  await page.mouse.move(start.x, start.y + 30);
+  await page.mouse.up();
+
+  await expect(panel).toHaveCSS('height', '120px');
+});
+
 test('cancels a drag when onResizeStart returns false', async ({ mount, page }) => {
   const onResize = spy();
   const onResizeStop = spy();
