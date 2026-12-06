@@ -48,6 +48,35 @@ test('should allow vmax, vmin relative units', async ({ mount }) => {
   expect(position).toBe('relative');
 });
 
+test('resolves CSS calculations and variables in the default size', async ({ mount }) => {
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 'var(--panel-width)', height: 'calc(100vh - 40px)' }}
+      style={{ '--panel-width': '120px' } as React.CSSProperties}
+    />,
+  );
+
+  await expect(resizable).toHaveCSS('width', '120px');
+  await expect(resizable).toHaveCSS('height', '460px');
+});
+
+test('resolves font-relative units in a controlled size', async ({ mount, page }) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '16px';
+  });
+  const resizable = await mount(<Resizable size={{ width: '5em', height: '4rem' }} style={{ fontSize: 20 }} />);
+
+  await expect(resizable).toHaveCSS('width', '100px');
+  await expect(resizable).toHaveCSS('height', '64px');
+});
+
+test('treats unitless numeric strings as pixel sizes', async ({ mount }) => {
+  const resizable = await mount(<Resizable defaultSize={{ width: '120', height: '75.5' }} />);
+
+  await expect(resizable).toHaveCSS('width', '120px');
+  await expect(resizable).toHaveCSS('height', '75.5px');
+});
+
 test('should box width and height equal auto when size omitted', async ({ mount }) => {
   const resizable = await mount(<Resizable />);
   const divs = resizable.locator('div');
