@@ -4,7 +4,9 @@ import React from 'react';
 import { spy } from 'sinon';
 import { Resizable } from '.';
 import {
+  ControlledResizable,
   FloatingResizable,
+  ResizableInsideClickableParent,
   ResizableWithCanceledDrag,
   ResizableWithUpdateSize,
 } from '../test/resize-fixtures';
@@ -368,14 +370,13 @@ test('should call onResizeStop when resize stop direction right', async ({ mount
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
       style={{ padding: '40px' }}
+      handleClasses={{ right: 'right-handle' }}
     />,
   );
-  const divs = resizable.locator('div');
-  const rightHandle = (await divs.all())[2];
-  await rightHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.move(200, 220);
+  const start = await startDrag(page, resizable.locator('.right-handle'));
+  await page.mouse.move(start.x + 200, start.y + 220);
   await page.mouse.up();
-  expect(onResizeStop.callCount).toBe(1);
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
   expect(onResize.getCall(0).args[0].isTrusted).toBeTruthy();
   expect(onResizeStop.getCall(0).args[1]).toBe('right');
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
@@ -533,17 +534,15 @@ test('should clamped by min width', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minWidth={50}
+      style={{ margin: 40 }}
+      handleClasses={{ right: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const handle = (await divs.all())[5];
-  if (!handle) throw new Error('Handle not found');
-  await handle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(-100, 0);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x - 120, start.y);
   await page.mouse.up();
   expect(onResize.getCall(0).args[0].isTrusted).toBe(true);
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
@@ -559,17 +558,15 @@ test('should allow 0 as minWidth', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minWidth={0}
+      style={{ margin: 40 }}
+      handleClasses={{ right: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const handle = (await divs.all())[5];
-  if (!handle) throw new Error('Handle not found');
-  await handle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(-100, 0);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x - 120, start.y);
   await page.mouse.up();
   const clientWidth = await resizable.evaluate(el => el.clientWidth);
   expect(clientWidth).toBe(0);
@@ -608,16 +605,15 @@ test('should clamped by min height', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minHeight={50}
+      style={{ margin: 40 }}
+      handleClasses={{ bottom: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const bottomHandle = (await divs.all())[3];
-  await bottomHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(0, -100);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x, start.y - 120);
   await page.mouse.up();
   expect(onResize.getCall(0).args[0].isTrusted).toBe(true);
   const clientHeight = await resizable.evaluate(el => el.clientHeight);
@@ -633,17 +629,15 @@ test('should allow 0 as minHeight', async ({ mount, page }) => {
     <Resizable
       defaultSize={{ width: 100, height: 100 }}
       minHeight={0}
+      style={{ margin: 40 }}
+      handleClasses={{ bottom: 'minimum-handle' }}
       onResize={onResize}
       onResizeStart={onResizeStart}
       onResizeStop={onResizeStop}
     />,
   );
-  const divs = resizable.locator('div');
-  const bottomHandle = (await divs.all())[3];
-  if (!bottomHandle) throw new Error('Handle not found');
-  await bottomHandle.dispatchEvent('mousedown', { button: 0, clientX: 0, clientY: 0 });
-  await page.mouse.down();
-  await page.mouse.move(0, -100);
+  const start = await startDrag(page, resizable.locator('.minimum-handle'));
+  await page.mouse.move(start.x, start.y - 120);
   await page.mouse.up();
   const clientHeight = await resizable.evaluate(el => el.clientHeight);
   expect(clientHeight).toBe(0);
@@ -1160,6 +1154,88 @@ test('reports a zero stop delta when a click follows a drag', async ({ mount, pa
   await expect.poll(() => onResizeStop.callCount).toBe(2);
   expect(onResizeStop.secondCall.args[3]).toEqual({ width: 0, height: 0 });
   await expect(resizable).toHaveCSS('width', '150px');
+});
+
+test('keeps the committed controlled size when clicking the handle after a drag', async ({ mount, page }) => {
+  const container = await mount(<ControlledResizable />);
+  const resizable = container.locator('.panel');
+  const handle = resizable.locator('.right-handle');
+  const start = await startDrag(page, handle);
+  await page.mouse.move(start.x + 40, start.y);
+  await page.mouse.up();
+  await expect(resizable).toHaveCSS('width', '140px');
+
+  await handle.click();
+  await handle.click();
+  await expect(resizable).toHaveCSS('width', '140px');
+  await expect(resizable).toHaveCSS('height', '80px');
+});
+
+test('allows a custom handle to expand a controlled panel on double-click', async ({ mount }) => {
+  const container = await mount(<ControlledResizable />);
+  const resizable = container.locator('.panel');
+  await expect(resizable).toHaveCSS('width', '100px');
+
+  await resizable.getByRole('button', { name: 'Expand panel' }).dblclick();
+  await expect(resizable).toHaveCSS('width', '240px');
+  await expect(resizable).toHaveCSS('height', '80px');
+});
+
+test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }) => {
+  const onClick = spy();
+  const onResizeStop = spy();
+  const parent = await mount(<ResizableInsideClickableParent onClick={onClick} onResizeStop={onResizeStop} />);
+  const panel = parent.locator('.panel');
+  const start = await startDrag(page, panel.locator('.right-handle'));
+  await page.mouse.move(start.x + 40, start.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(panel).toHaveCSS('width', '140px');
+  await expect.poll(() => onResizeStop.callCount).toBe(1);
+  expect(onClick.callCount).toBe(0);
+
+  const button = panel.getByRole('button', { name: 'Activate parent' });
+  await button.press('Enter');
+  await expect.poll(() => onClick.callCount).toBe(1);
+  await button.click();
+  await expect.poll(() => onClick.callCount).toBe(2);
+});
+
+test('resizes from synthetic touch events and stops moving after touchend', async ({ mount }) => {
+  const onResizeStop = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 100, height: 80 }}
+      handleClasses={{ bottomRight: 'corner-handle' }}
+      onResizeStop={onResizeStop}
+    />,
+  );
+  const handle = resizable.locator('.corner-handle');
+  const fireTouch = (type: 'touchstart' | 'touchmove' | 'touchend', clientX: number, clientY: number) =>
+    handle.evaluate(
+      (target, { type, clientX, clientY }) => {
+        const touch = { identifier: 1, target, clientX, clientY };
+        const event = new (window.TouchEvent ?? Event)(type, { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          touches: { value: type === 'touchend' ? [] : [touch] },
+          changedTouches: { value: [touch] },
+        });
+        target.dispatchEvent(event);
+      },
+      { type, clientX, clientY },
+    );
+
+  await fireTouch('touchstart', 100, 80);
+  await fireTouch('touchmove', 130, 100);
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '100px');
+
+  await fireTouch('touchend', 130, 100);
+  await expect.poll(() => onResizeStop.lastCall?.args[1]).toBe('bottomRight');
+  expect(onResizeStop.lastCall.args[3]).toEqual({ width: 30, height: 20 });
+  await fireTouch('touchmove', 160, 130);
+  await expect(resizable).toHaveCSS('width', '130px');
+  await expect(resizable).toHaveCSS('height', '100px');
+  expect(onResizeStop.callCount).toBe(1);
 });
 
 for (const { axis, snap, width, height } of [
