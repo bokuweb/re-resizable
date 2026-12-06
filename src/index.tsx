@@ -463,6 +463,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
         passive: false,
       });
       this.window.addEventListener('touchend', this.onMouseUp);
+      this.window.addEventListener('touchcancel', this.onMouseUp);
     }
   }
 
@@ -473,6 +474,7 @@ export class Resizable extends PureComponent<ResizableProps, State> {
       this.window.removeEventListener('mouseleave', this.onMouseUp);
       this.window.removeEventListener('touchmove', this.onMouseMove, true);
       this.window.removeEventListener('touchend', this.onMouseUp);
+      this.window.removeEventListener('touchcancel', this.onMouseUp);
     }
   }
 

@@ -1200,43 +1200,56 @@ test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }
   await expect.poll(() => onClick.callCount).toBe(2);
 });
 
-test('resizes from synthetic touch events and stops moving after touchend', async ({ mount }) => {
-  const onResizeStop = spy();
-  const resizable = await mount(
-    <Resizable
-      defaultSize={{ width: 100, height: 80 }}
-      handleClasses={{ bottomRight: 'corner-handle' }}
-      onResizeStop={onResizeStop}
-    />,
-  );
-  const handle = resizable.locator('.corner-handle');
-  const fireTouch = (type: 'touchstart' | 'touchmove' | 'touchend', clientX: number, clientY: number) =>
-    handle.evaluate(
-      (target, { type, clientX, clientY }) => {
-        const touch = { identifier: 1, target, clientX, clientY };
-        const event = new (window.TouchEvent ?? Event)(type, { bubbles: true, cancelable: true });
-        Object.defineProperties(event, {
-          touches: { value: type === 'touchend' ? [] : [touch] },
-          changedTouches: { value: [touch] },
-        });
-        target.dispatchEvent(event);
-      },
-      { type, clientX, clientY },
+for (const stopEvent of ['touchend', 'touchcancel'] as const) {
+  test(`finishes a synthetic touch resize on ${stopEvent} and accepts the next gesture`, async ({ mount }) => {
+    const onResizeStart = spy();
+    const onResizeStop = spy();
+    const resizable = await mount(
+      <Resizable
+        defaultSize={{ width: 100, height: 80 }}
+        handleClasses={{ bottomRight: 'corner-handle' }}
+        onResizeStart={onResizeStart}
+        onResizeStop={onResizeStop}
+      />,
     );
+    const handle = resizable.locator('.corner-handle');
+    const fireTouch = (type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', clientX: number, clientY: number) =>
+      handle.evaluate(
+        (target, { type, clientX, clientY }) => {
+          const touch = { identifier: 1, target, clientX, clientY };
+          const event = new (window.TouchEvent ?? Event)(type, { bubbles: true, cancelable: true });
+          Object.defineProperties(event, {
+            touches: { value: type === 'touchstart' || type === 'touchmove' ? [touch] : [] },
+            changedTouches: { value: [touch] },
+          });
+          target.dispatchEvent(event);
+        },
+        { type, clientX, clientY },
+      );
 
-  await fireTouch('touchstart', 100, 80);
-  await fireTouch('touchmove', 130, 100);
-  await expect(resizable).toHaveCSS('width', '130px');
-  await expect(resizable).toHaveCSS('height', '100px');
+    await fireTouch('touchstart', 100, 80);
+    await fireTouch('touchmove', 130, 100);
+    await expect(resizable).toHaveCSS('width', '130px');
+    await expect(resizable).toHaveCSS('height', '100px');
 
-  await fireTouch('touchend', 130, 100);
-  await expect.poll(() => onResizeStop.lastCall?.args[1]).toBe('bottomRight');
-  expect(onResizeStop.lastCall.args[3]).toEqual({ width: 30, height: 20 });
-  await fireTouch('touchmove', 160, 130);
-  await expect(resizable).toHaveCSS('width', '130px');
-  await expect(resizable).toHaveCSS('height', '100px');
-  expect(onResizeStop.callCount).toBe(1);
-});
+    await fireTouch(stopEvent, 130, 100);
+    await fireTouch('touchstart', 130, 100);
+    await expect.poll(() => onResizeStart.callCount).toBe(2);
+    await expect.poll(() => onResizeStop.callCount).toBe(1);
+    expect(onResizeStop.firstCall.args[1]).toBe('bottomRight');
+    expect(onResizeStop.firstCall.args[3]).toEqual({ width: 30, height: 20 });
+
+    await fireTouch('touchmove', 150, 110);
+    await fireTouch('touchend', 150, 110);
+    await expect.poll(() => onResizeStop.callCount).toBe(2);
+    expect(onResizeStop.lastCall.args[3]).toEqual({ width: 20, height: 10 });
+
+    await fireTouch('touchmove', 170, 130);
+    await expect(resizable).toHaveCSS('width', '150px');
+    await expect(resizable).toHaveCSS('height', '110px');
+    expect(onResizeStop.callCount).toBe(2);
+  });
+}
 
 for (const { axis, snap, width, height } of [
   { axis: 'x', snap: { x: [], y: [140] }, width: 150, height: 140 },
