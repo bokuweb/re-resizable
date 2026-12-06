@@ -1238,3 +1238,92 @@ test('keeps the opposite edge stationary during a left resize', async ({ mount, 
 
   expect(frame).toEqual({ right: initialRight, width: 150, callbackWidth: '150' });
 });
+
+test('honors an explicit flex shrink while keeping the default for other items', async ({ mount }) => {
+  const row = await mount(
+    <div style={{ display: 'flex', width: 200 }}>
+      <Resizable className="fixed-item" defaultSize={{ width: 150, height: 60 }} />
+      <Resizable className="shrinkable-item" defaultSize={{ width: 150, height: 60 }} style={{ flexShrink: 1 }} />
+    </div>,
+  );
+
+  await expect(row.locator('.fixed-item')).toHaveCSS('width', '150px');
+  await expect(row.locator('.shrinkable-item')).toHaveCSS('width', '50px');
+});
+
+test('updates the flex basis when a sidebar class changes before resizing', async ({ mount, page }) => {
+  await page.addStyleTag({ content: '.sidebar-closed { flex-basis: 0; } .sidebar-open { flex-basis: 120px; }' });
+  const row = await mount(
+    <div style={{ display: 'flex', width: 300 }}>
+      <Resizable className="sidebar-closed" defaultSize={{ height: 80 }} />
+    </div>,
+  );
+  await expect(row.locator('.sidebar-closed')).toHaveCSS('width', '0px');
+
+  await row.update(
+    <div style={{ display: 'flex', width: 300 }}>
+      <Resizable
+        className="sidebar-open"
+        defaultSize={{ height: 80 }}
+        handleClasses={{ right: 'sidebar-right-handle' }}
+      />
+    </div>,
+  );
+  const sidebar = row.locator('.sidebar-open');
+  await expect(sidebar).toHaveCSS('width', '120px');
+
+  const start = await startDrag(page, sidebar.locator('.sidebar-right-handle'));
+  await page.mouse.move(start.x + 30, start.y);
+  await page.mouse.up();
+  await expect(sidebar).toHaveCSS('width', '150px');
+});
+
+test('uses the rendered height to begin resizing an absolute element', async ({ mount, page }) => {
+  await page.addStyleTag({ content: '.absolute-panel { max-height: 50%; }' });
+  const container = await mount(
+    <div style={{ position: 'relative', width: 300, height: 400 }}>
+      <div style={{ height: 100 }}>
+        <Resizable
+          className="absolute-panel"
+          defaultSize={{ width: 100, height: 120 }}
+          handleClasses={{ bottom: 'absolute-bottom-handle' }}
+          style={{ position: 'absolute', top: 0, left: 0 }}
+        />
+      </div>
+    </div>,
+  );
+  const panel = container.locator('.absolute-panel');
+  await expect(panel).toHaveCSS('height', '120px');
+
+  const start = await startDrag(page, panel.locator('.absolute-bottom-handle'));
+  await page.mouse.move(start.x, start.y + 30);
+  await page.mouse.up();
+
+  await expect(panel).toHaveCSS('height', '150px');
+});
+
+test('keeps a scrolled flex parent in place while resizing its child', async ({ mount, page }) => {
+  const row = await mount(
+    <div style={{ display: 'flex', width: 280, overflow: 'auto' }}>
+      <div style={{ flex: '0 0 300px' }} />
+      <Resizable
+        className="scrolled-panel"
+        defaultSize={{ width: 100, height: 80 }}
+        handleClasses={{ right: 'scrolled-right-handle' }}
+      />
+      <div style={{ flex: '0 0 300px' }} />
+    </div>,
+  );
+  await row.evaluate(node => {
+    node.scrollLeft = 250;
+  });
+  await expect(row).toHaveJSProperty('scrollLeft', 250);
+
+  const panel = row.locator('.scrolled-panel');
+  const start = await startDrag(page, panel.locator('.scrolled-right-handle'));
+  await page.mouse.move(start.x + 20, start.y);
+  await expect(panel).toHaveCSS('width', '120px');
+  await expect(row).toHaveJSProperty('scrollLeft', 250);
+  await page.mouse.up();
+  await expect(row).toHaveJSProperty('scrollLeft', 250);
+});
