@@ -6,6 +6,7 @@ import { Resizable } from '.';
 import {
   ControlledResizable,
   FloatingResizable,
+  ResizableInsideClickableParent,
   ResizableWithCanceledDrag,
   ResizableWithUpdateSize,
 } from '../test/resize-fixtures';
@@ -1184,18 +1185,7 @@ test('allows a custom handle to expand a controlled panel on double-click', asyn
 test('keeps ancestor clicks separate from a resize drag', async ({ mount, page }) => {
   const onClick = spy();
   const onResizeStop = spy();
-  const parent = await mount(
-    <div onClick={onClick} style={{ width: 280, height: 200, padding: 20 }}>
-      <Resizable
-        className="panel"
-        defaultSize={{ width: 100, height: 80 }}
-        handleClasses={{ right: 'right-handle' }}
-        onResizeStop={onResizeStop}
-      >
-        <button type="button">Activate parent</button>
-      </Resizable>
-    </div>,
-  );
+  const parent = await mount(<ResizableInsideClickableParent onClick={onClick} onResizeStop={onResizeStop} />);
   const panel = parent.locator('.panel');
   const start = await startDrag(page, panel.locator('.right-handle'));
   await page.mouse.move(start.x + 40, start.y, { steps: 4 });
