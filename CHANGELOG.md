@@ -26,8 +26,8 @@
 ### :bug: Bug Fix
 
 - Report a zero resize delta when a handle is clicked after a drag, and ignore empty snap lists on either axis. ([#876](https://github.com/bokuweb/re-resizable/pull/876))
-- Preserve CSS size values such as `calc()`, CSS variables, `em`, and `rem`. Measure positioned elements against their actual layout during resize. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
-- Keep controlled floating panels aligned while resizing, preserve the scroll position of flex parents, and honor explicit `flexShrink` and class-based `flex-basis`. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
+- Preserve CSS size values such as `calc()`, CSS variables, `em`, and `rem`. Resolve percentage sizes for positioned elements against their containing block. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
+- Keep controlled floating panels aligned while resizing, preserve the scroll position of flex parents, and honor explicit `flexShrink`, and preserve class-based `flex-basis` before the first drag. ([#878](https://github.com/bokuweb/re-resizable/pull/878))
 - Let custom handles receive clicks and double-clicks. Keep Firefox from reporting a click on the parent when a drag ends. ([#878](https://github.com/bokuweb/re-resizable/pull/878), [#879](https://github.com/bokuweb/re-resizable/pull/879))
 - Finish the active resize when the browser cancels a touch, so the next touch can start a new resize. ([#880](https://github.com/bokuweb/re-resizable/pull/880))
 - Keep resize handles inside paragraphs when using `as="span"`. ([#881](https://github.com/bokuweb/re-resizable/pull/881))
