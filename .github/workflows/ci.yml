@@ -48,7 +48,18 @@ jobs:
           NODE
 
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            name: test
+          - browser: firefox
+            name: test (Firefox)
+          - browser: webkit
+            name: test (WebKit)
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -59,7 +70,7 @@ jobs:
           version: 9.15.9
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-      - name: test
-        run: pnpm test
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Run component tests
+        run: pnpm run test --project=${{ matrix.browser }}

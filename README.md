@@ -334,9 +334,11 @@ Use Node.js 22 and pnpm 9.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 pnpm test
 ```
+
+To test one browser, install it and select its project. For example, run `pnpm run test --project=chromium`.
 
 ## Related
 
