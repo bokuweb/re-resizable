@@ -516,6 +516,34 @@ test('should snapped by grid value', async ({ mount, page }) => {
   expect(onResize.firstCall.args[3]).toEqual({ width: 10, height: 10 });
 });
 
+test('snaps to the closest grid size including the gap', async ({ mount, page }) => {
+  const onResize = spy();
+  const resizable = await mount(
+    <Resizable
+      defaultSize={{ width: 220, height: 100 }}
+      grid={[100, 1]}
+      gridGap={[20, 0]}
+      enable={{ right: true }}
+      handleClasses={{ right: 'resize-handle' }}
+      onResize={onResize}
+    />,
+  );
+
+  const handle = await resizable.locator('.resize-handle').boundingBox();
+  if (!handle) throw new Error('Resize handle not found');
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 55, y);
+  expect(await resizable.evaluate(el => el.clientWidth)).toBe(220);
+
+  await page.mouse.move(x + 65, y);
+  expect(await resizable.evaluate(el => el.clientWidth)).toBe(340);
+  expect(onResize.lastCall.args[3]).toEqual({ width: 120, height: 0 });
+  await page.mouse.up();
+});
+
 test('should snapped by absolute snap value', async ({ mount, page }) => {
   const onResize = spy();
   const onResizeStart = spy();

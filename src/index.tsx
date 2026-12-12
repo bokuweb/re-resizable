@@ -132,7 +132,12 @@ interface State {
 
 const clamp = (n: number, min: number, max: number): number => Math.max(Math.min(n, max), min);
 const snap = (n: number, size: number, gridGap: number): number => {
-  const v = Math.round(n / size);
+  if (n < size / 2) {
+    return 0;
+  }
+
+  const stride = size + gridGap;
+  const v = Math.round(stride > 0 ? (n + gridGap) / stride : n / size);
 
   return v * size + gridGap * (v - 1);
 };
